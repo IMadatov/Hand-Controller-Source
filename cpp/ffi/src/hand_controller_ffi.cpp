@@ -37,14 +37,15 @@
 #include "hc/controller.hpp"
 #include "hc/frame_source.hpp"
 #include "hc/gesture_event.hpp"
-#include "hc/hand_observation.hpp"
-#include "hc/hand_tracker.hpp"
-#include "hc/hand_tracker_onnx.hpp"
 #include "hc/latest_frame_source.hpp"
 #include "hc/logging_sink.hpp"
 #include "hc/metrics.hpp"
+#include "hc/metrics_timing_sink.hpp"
 #include "hc/queued_sink.hpp"
 #include "hc/synthetic_frame_source.hpp"
+#include "ht/hand_observation.hpp"
+#include "ht/hand_tracker.hpp"
+#include "ht/hand_tracker_onnx.hpp"
 
 #include "opencv_frame_source.hpp"
 #ifdef __linux__
@@ -56,11 +57,11 @@ namespace {
 // THE ENUM VALUES ARE PART OF THE ABI. A reordered C++ enum would silently
 // remap every gesture a UI displays, so each one is pinned here rather than
 // trusted to a comment.
-static_assert(static_cast<int>(hc::Handedness::Unknown) ==
+static_assert(static_cast<int>(ht::Handedness::Unknown) ==
                   HC_HANDEDNESS_UNKNOWN, "ABI: Handedness::Unknown");
-static_assert(static_cast<int>(hc::Handedness::Left) == HC_HANDEDNESS_LEFT,
+static_assert(static_cast<int>(ht::Handedness::Left) == HC_HANDEDNESS_LEFT,
               "ABI: Handedness::Left");
-static_assert(static_cast<int>(hc::Handedness::Right) == HC_HANDEDNESS_RIGHT,
+static_assert(static_cast<int>(ht::Handedness::Right) == HC_HANDEDNESS_RIGHT,
               "ABI: Handedness::Right");
 
 static_assert(static_cast<int>(hc::GestureKind::None) == HC_GESTURE_NONE, "");
@@ -117,7 +118,7 @@ static_assert(static_cast<int>(hc::Key::Enter) == HC_KEY_ENTER, "");
 static_assert(static_cast<int>(hc::Key::Space) == HC_KEY_SPACE, "");
 static_assert(static_cast<int>(hc::Key::Tab) == HC_KEY_TAB, "");
 
-static_assert(std::tuple_size<decltype(hc::HandObservation::landmarks)>::value
+static_assert(std::tuple_size<decltype(ht::HandObservation::landmarks)>::value
                   == HC_LANDMARK_COUNT,
               "ABI: the model's landmark count changed");
 
@@ -188,10 +189,13 @@ struct Snapshot {
 // Deliberately outside the anonymous namespace: it is the type the opaque
 // handle in the header points at.
 struct hc_session {
+  // Declared before `controller` (which owns the tracker holding a pointer to
+  // `timing_sink`) so destruction tears down the tracker first.
+  hc::Metrics metrics;
+  hc::MetricsTimingSink timing_sink{metrics};
   std::unique_ptr<hc::Controller> controller;
   hc::LatestFrameSource* capture = nullptr;  // Borrowed; owned by controller.
   TimedSource* timed = nullptr;              // Borrowed, likewise.
-  hc::Metrics metrics;
 
   // Guards the controller. The worker holds it while stepping, so a control
   // call from the caller's thread can wait up to one frame (~11 ms) -- which
@@ -208,7 +212,7 @@ struct hc_session {
   std::atomic<bool> running{false};
 
   // Reusable scratch, so the steady state allocates nothing.
-  std::vector<hc::HandObservation> observations;
+  std::vector<ht::HandObservation> observations;
   std::vector<hc::GestureEvent> events;
   std::vector<hc::Command> commands;
   std::vector<std::uint32_t> origins;
@@ -324,13 +328,13 @@ std::unique_ptr<hc::IFrameSource> MakeSource(const hc_config& config,
 //
 // Tight packing matters: `stride` may exceed width * 3 (V4L2 and MJPEG decode
 // both pad rows), and a UI uploading the padding gets a sheared image.
-void ToRgba(const hc::ImageView& view, std::vector<std::uint8_t>& out) {
+void ToRgba(const ht::ImageView& view, std::vector<std::uint8_t>& out) {
   if (view.data == nullptr || view.width <= 0 || view.height <= 0) {
     out.clear();
     return;
   }
 
-  const bool bgr = view.format == hc::PixelFormat::Bgr8;
+  const bool bgr = view.format == ht::PixelFormat::Bgr8;
   out.resize(static_cast<std::size_t>(view.width) * view.height * 4);
 
   for (int y = 0; y < view.height; ++y) {
@@ -352,7 +356,7 @@ void ToRgba(const hc::ImageView& view, std::vector<std::uint8_t>& out) {
 void Publish(hc_session* session, double step_ms, double wait_ms) {
   Snapshot next;
   next.hands.reserve(session->observations.size());
-  for (const hc::HandObservation& o : session->observations) {
+  for (const ht::HandObservation& o : session->observations) {
     hc_hand hand{};
     hand.track_id = o.track_id;
     hand.handedness = static_cast<int32_t>(o.handedness);
@@ -572,7 +576,7 @@ hc_session* hc_session_create(const hc_config* config, char* error,
     auto timed = std::make_unique<TimedSource>(std::move(latest));
     session->timed = timed.get();
 
-    hc::HandTrackerConfig tracker_config;
+    ht::HandTrackerConfig tracker_config;
     tracker_config.palm_model_path = HC_PALM_MODEL_PATH;
     tracker_config.landmark_model_path = HC_LANDMARK_MODEL_PATH;
     tracker_config.max_hands = config->max_hands > 0 ? config->max_hands : 2;
@@ -580,8 +584,8 @@ hc_session* hc_session_create(const hc_config* config, char* error,
 
     // Throws if either model is missing or has an unexpected layout: a
     // startup failure with a useful message, not a crash.
-    auto tracker =
-        std::make_unique<hc::HandTrackerOnnx>(tracker_config, session->metrics);
+    auto tracker = std::make_unique<ht::HandTrackerOnnx>(
+        tracker_config, &session->timing_sink);
 
     std::unique_ptr<hc::IOutputSink> sink;
     std::string sink_error;

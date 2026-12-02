@@ -2,17 +2,17 @@
 
 #include <cstdint>
 
-#include "hc/image_view.hpp"
+#include "ht/image_view.hpp"
 
 namespace hc {
 
 // One captured frame: a non-owning view of its pixels plus the metadata the
 // pipeline needs to reason about time and about dropped frames.
 struct Frame {
-  // Non-owning (see ImageView). The storage belongs to the IFrameSource that
+  // Non-owning (see ht::ImageView). The storage belongs to the IFrameSource that
   // produced this frame, and the lifetime rule is the one documented on
   // IFrameSource::Next below.
-  ImageView view;
+  ht::ImageView view;
 
   // Capture time in microseconds on a steady, monotonic clock. Only
   // differences between timestamps are meaningful; the epoch is unspecified.

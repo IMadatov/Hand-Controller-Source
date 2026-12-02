@@ -46,7 +46,7 @@ bool SyntheticFrameSource::Next(Frame& out) {
   out.view.width = width_;
   out.view.height = height_;
   out.view.stride = width_ * 3;
-  out.view.format = PixelFormat::Rgb8;
+  out.view.format = ht::PixelFormat::Rgb8;
   out.timestamp_us = SteadyNowUs();
   out.index = next_index_;
   ++next_index_;

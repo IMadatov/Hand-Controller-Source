@@ -4,14 +4,14 @@
 
 #include <gtest/gtest.h>
 
-#include "hc/geometry.hpp"
-#include "hc/hand_observation.hpp"
+#include "ht/geometry.hpp"
+#include "ht/hand_observation.hpp"
 
 using hc::ComputeFeatures;
-using hc::Handedness;
 using hc::HandFeatures;
-using hc::HandObservation;
-using hc::Point2;
+using ht::Handedness;
+using ht::HandObservation;
+using ht::Point2;
 
 namespace {
 

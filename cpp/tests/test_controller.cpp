@@ -11,18 +11,18 @@
 #include "hand_poses.hpp"
 #include "hc/bindings.hpp"
 #include "hc/command.hpp"
-#include "hc/hand_observation.hpp"
 #include "hc/logging_sink.hpp"
 #include "hc/synthetic_frame_source.hpp"
+#include "ht/hand_observation.hpp"
 
 using hc::BindingSet;
 using hc::Command;
 using hc::Controller;
 using hc::ControllerConfig;
-using hc::Handedness;
-using hc::HandObservation;
 using hc::LoggingSink;
 using hc::SyntheticFrameSource;
+using ht::Handedness;
+using ht::HandObservation;
 
 namespace {
 
@@ -33,12 +33,12 @@ namespace {
 // the real ONNX tracker here would make them depend on two model files and
 // on inference output nobody scripted, and a failure would not say which
 // layer broke. The real tracker has its own tests.
-class ScriptedTracker : public hc::IHandTracker {
+class ScriptedTracker : public ht::IHandTracker {
  public:
   explicit ScriptedTracker(std::vector<std::vector<HandObservation>> script)
       : script_(std::move(script)) {}
 
-  void Process(const hc::ImageView&, std::int64_t timestamp_us,
+  void Process(const ht::ImageView&, std::int64_t timestamp_us,
                std::vector<HandObservation>& out) override {
     out.clear();
     ++calls_;

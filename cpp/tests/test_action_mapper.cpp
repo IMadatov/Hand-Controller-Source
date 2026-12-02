@@ -10,18 +10,18 @@
 #include "hc/bindings.hpp"
 #include "hc/command.hpp"
 #include "hc/gesture_event.hpp"
-#include "hc/hand_observation.hpp"
+#include "ht/hand_observation.hpp"
 
 using hc::ActionMapper;
 using hc::BindingSet;
 using hc::Command;
 using hc::GestureEvent;
 using hc::GestureKind;
-using hc::Handedness;
 using hc::Key;
 using hc::MouseButton;
 using hc::ParseBindings;
-using hc::Point2;
+using ht::Handedness;
+using ht::Point2;
 using Phase = hc::GestureEvent::Phase;
 
 namespace {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "hc/geometry.hpp"
+#include "ht/geometry.hpp"
 
 namespace hc {
 
@@ -69,7 +69,7 @@ struct Command {
   };
 
   Kind kind = Kind::None;
-  Point2 delta{0.0f, 0.0f};
+  ht::Point2 delta{0.0f, 0.0f};
   MouseButton button = MouseButton::Left;
   Key key = Key::Escape;
 };

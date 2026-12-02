@@ -12,6 +12,7 @@
 # arrives as a parameter, which is what lets the whole layer be tested from
 # synthetic landmark sequences with no camera and no display.
 add_library(hc_control STATIC
+  src/hand_features.cpp
   src/gesture_recognizer.cpp
   src/command.cpp
   src/bindings.cpp
@@ -46,21 +47,21 @@ configure_file(default_bindings.hpp.in
 target_include_directories(hc_control PRIVATE
   "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
-# hc_vision for HandObservation and HandFeatures, which are the layer's whole
-# input. PUBLIC because they appear in hc_control's own signatures.
-# Threads for QueuedSink's worker. Threads::Threads is a CMake-provided
-# imported target, not a forbidden dependency.
+# hc_base for Frame/IFrameSource/Metrics and ht::core for HandObservation,
+# which are the layer's inputs. PUBLIC because they appear in hc_control's own
+# signatures. Threads for QueuedSink's worker. Threads::Threads is a
+# CMake-provided imported target, not a forbidden dependency.
 find_package(Threads REQUIRED)
-target_link_libraries(hc_control PUBLIC hc_vision Threads::Threads)
+target_link_libraries(hc_control PUBLIC hc_base ht::core Threads::Threads)
 
 hc_assert_no_forbidden_deps(hc_control)
 
-# Not hc_vision_ort, and the assertion is the point rather than a formality:
+# Not ht::ort, and the assertion is the point rather than a formality:
 # gesture recognition consumes HandObservation, which is plain data, so it has
 # no business dragging in an inference runtime. Tying this layer to ORT would
 # also tie it to the one backend, and a WebAssembly build delegating inference
 # to JavaScript still needs the gesture logic.
 hc_assert_does_not_link(hc_control FORBIDDEN
-  hc_vision_ort hc_platform hc_cli hand_controller
+  ht_ort ht::ort hc_platform hc_cli hand_controller
   onnxruntime::onnxruntime
 )

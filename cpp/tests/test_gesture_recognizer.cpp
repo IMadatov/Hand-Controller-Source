@@ -8,16 +8,16 @@
 
 #include "hc/gesture_event.hpp"
 #include "hc/hand_features.hpp"
-#include "hc/hand_observation.hpp"
+#include "ht/hand_observation.hpp"
 
 using hc::GestureConfig;
 using hc::GestureEvent;
 using hc::GestureKind;
 using hc::GestureRecognizer;
 using hc::GestureScore;
-using hc::Handedness;
-using hc::HandObservation;
-using hc::Point2;
+using ht::Handedness;
+using ht::HandObservation;
+using ht::Point2;
 using Phase = hc::GestureEvent::Phase;
 
 namespace {

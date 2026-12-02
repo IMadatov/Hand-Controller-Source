@@ -25,19 +25,21 @@
 #include "overlay.hpp"
 #include "sendinput_sink.hpp"
 #include "uinput_sink.hpp"
+#include "xtest_sink.hpp"
 
 #include "hc/bindings.hpp"
 #include "hc/controller.hpp"
 #include "hc/frame_source.hpp"
-#include "hc/hand_observation.hpp"
-#include "hc/hand_tracker.hpp"
-#include "hc/hand_tracker_onnx.hpp"
 #include "hc/latest_frame_source.hpp"
 #include "hc/logging_sink.hpp"
 #include "hc/metrics.hpp"
+#include "hc/metrics_timing_sink.hpp"
 #include "hc/null_sink.hpp"
 #include "hc/queued_sink.hpp"
 #include "hc/synthetic_frame_source.hpp"
+#include "ht/hand_observation.hpp"
+#include "ht/hand_tracker.hpp"
+#include "ht/hand_tracker_onnx.hpp"
 
 namespace {
 
@@ -199,19 +201,30 @@ std::unique_ptr<hc::IOutputSink> MakeSink(const hc::CliOptions& opts) {
       return nullptr;
 #endif
 
-    case hc::SinkKind::XTest:
-      // Task 9 is not written: the probe (cpp/tools/xtest_probe) shows XTest
-      // on this machine returning success and moving nothing, because the
-      // session is Wayland. Refusing here is the honest answer -- a sink that
-      // reports success and does nothing is the exact failure the project is
-      // trying not to ship.
-      std::cerr << "error: the xtest sink is not built yet.\n"
-                   "  Run cpp/build/tools/xtest_probe: on this machine XTest "
-                   "reports success and\n"
-                   "  moves nothing, because the session is Wayland. Use "
-                   "--sink log to see what\n"
-                   "  the gestures would do.\n";
+    case hc::SinkKind::XTest: {
+#ifdef __linux__
+      // XtestSink::Create() does the empirical move-and-read-back check
+      // itself (see xtest_sink.hpp) before returning anything: on a Wayland
+      // session this fails exactly the way the historical refusal here used
+      // to, and the error message says so and points at --sink uinput. On a
+      // real X11 session it succeeds. Queued for the same reason as uinput:
+      // any X11 call can block on an unresponsive server, and the frame loop
+      // must not.
+      std::string sink_error;
+      auto device = hc::XtestSink::Create(sink_error);
+      if (!device) {
+        std::cerr << "error: " << sink_error << "\n";
+        return nullptr;
+      }
+      std::cout << "xtest: connected to the X display\n";
+
+      return std::make_unique<hc::QueuedSink>(std::move(device),
+                                              kSinkQueueCapacity);
+#else
+      std::cerr << "error: --sink xtest is Linux only.\n";
       return nullptr;
+#endif
+    }
   }
   return nullptr;
 }
@@ -279,8 +292,9 @@ int main(int argc, char** argv) {
   hc::LatestFrameSource* capture = latest.get();
 
   hc::Metrics metrics;
+  hc::MetricsTimingSink timing_sink(metrics);
 
-  hc::HandTrackerConfig config;
+  ht::HandTrackerConfig config;
   config.palm_model_path = HC_PALM_MODEL_PATH;
   config.landmark_model_path = HC_LANDMARK_MODEL_PATH;
   config.max_hands = opts.max_hands;
@@ -289,9 +303,9 @@ int main(int argc, char** argv) {
   // The tracker loads both models in its constructor and throws if either is
   // missing or has an unexpected layout. That is a startup failure with a
   // useful message, not a crash.
-  std::unique_ptr<hc::IHandTracker> tracker;
+  std::unique_ptr<ht::IHandTracker> tracker;
   try {
-    tracker = std::make_unique<hc::HandTrackerOnnx>(config, metrics);
+    tracker = std::make_unique<ht::HandTrackerOnnx>(config, &timing_sink);
   } catch (const std::exception& e) {
     std::cerr << "error: could not initialise the tracker: " << e.what() << "\n";
     return 1;
@@ -322,7 +336,7 @@ int main(int argc, char** argv) {
 
   // Held across the loop and refilled by the poll calls, so the steady state
   // does not allocate.
-  std::vector<hc::HandObservation> observations;
+  std::vector<ht::HandObservation> observations;
   std::vector<hc::GestureEvent> events;
   std::vector<hc::HandLabel> labels;
 

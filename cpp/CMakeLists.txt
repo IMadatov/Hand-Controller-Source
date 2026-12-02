@@ -8,12 +8,11 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(cmake/HcAssertNoForbiddenDeps.cmake)
 
-# ONNX Runtime and the model fetch must stay unconditional: Task 8's ONNX
-# tests build with -DHC_BUILD_APP=OFF and still need HC_PALM_MODEL /
-# HC_LANDMARK_MODEL and the ORT headers. Only OpenCV (added in Task 12) is
-# guarded by HC_BUILD_APP.
-include(cmake/FetchOnnxRuntime.cmake)
-include(cmake/FetchModels.cmake)
+# hand-tracker (ht::core and ht::ort) brings ONNX Runtime and the two ONNX
+# models unconditionally: tests and hc_base/hc_control depend on ht::core,
+# while hc_ffi and hand_controller link ht::ort. Only OpenCV is guarded by
+# HC_BUILD_APP.
+include(cmake/FetchHandTracker.cmake)
 
 # When OFF, OpenCV and the app target (added in Task 12) are neither fetched
 # nor built. Tasks 2-11 run their test cycles with this OFF, since OpenCV
@@ -29,17 +28,15 @@ add_subdirectory(tools)
 # Added bottom-up, in dependency order, so each hc_assert_does_not_link check
 # sees the targets below it already defined.
 #
-#   base/    hc_base        primitives: geometry, image types, metrics, frame
-#                           sources. No ONNX, no OS, no OpenCV.
-#   vision/  hc_vision      the standalone hand-detection module: anchors,
-#                           palm decode, ROI, warp, association, features.
-#            hc_vision_ort  its ONNX Runtime backend, the only ORT consumer.
-#
-#   control/ hc_control    the logic layer: gesture recognition, commands,
-#                          bindings, mapping. Portable, and the only place
-#                          those decisions are made.
+#   ht::core (external hand-tracker) geometry, image types, hand observation,
+#                           tracking interfaces. No ONNX, no OS, no OpenCV.
+#   ht::ort  (external hand-tracker) ONNX Runtime backend implementing IHandTracker.
+#   base/    hc_base        primitives: metrics, timing bridge, frame sources.
+#                           No ONNX, no OS, no OpenCV.
+#   control/ hc_control     the logic layer: hand features, gesture recognition,
+#                           commands, bindings, mapping. Portable, and the only
+#                           place those decisions are made.
 add_subdirectory(base)
-add_subdirectory(vision)
 add_subdirectory(control)
 
 # platform/ is the per-system layer and the only one that links OpenCV, so it
@@ -57,7 +54,7 @@ endif()
 # purpose: the global would also apply to the FETCHED OpenCV and force a
 # 20-40 minute rebuild of a 528 MB build tree, for no benefit to anyone --
 # nothing links OpenCV into a shared object of ours.
-foreach(hc_pic_target hc_base hc_vision hc_vision_ort hc_control hc_platform)
+foreach(hc_pic_target hc_base hc_control hc_platform)
   if(TARGET ${hc_pic_target})
     set_property(TARGET ${hc_pic_target}
                  PROPERTY POSITION_INDEPENDENT_CODE ON)

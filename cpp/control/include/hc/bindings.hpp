@@ -5,7 +5,7 @@
 
 #include "hc/command.hpp"
 #include "hc/gesture_event.hpp"
-#include "hc/hand_observation.hpp"
+#include "ht/hand_observation.hpp"
 
 namespace hc {
 
@@ -29,7 +29,7 @@ bool HandSelectorFromName(const char* name, HandSelector& out);
 
 // True when a gesture event from a hand labelled `handedness` should be
 // matched by a binding written for `selector`.
-bool HandSelectorMatches(HandSelector selector, Handedness handedness);
+bool HandSelectorMatches(HandSelector selector, ht::Handedness handedness);
 
 // One line of the configuration: a gesture in a phase, on a hand, does this.
 struct Binding {

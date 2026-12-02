@@ -6,7 +6,7 @@
 namespace hc {
 
 Controller::Controller(std::unique_ptr<IFrameSource> source,
-                       std::unique_ptr<IHandTracker> tracker,
+                       std::unique_ptr<ht::IHandTracker> tracker,
                        std::unique_ptr<IOutputSink> sink,
                        ControllerConfig config, Metrics* metrics)
     : source_(std::move(source)),
@@ -90,7 +90,7 @@ bool Controller::Step() {
   return true;
 }
 
-void Controller::PollObservations(std::vector<HandObservation>& out) const {
+void Controller::PollObservations(std::vector<ht::HandObservation>& out) const {
   out = observations_;
 }
 

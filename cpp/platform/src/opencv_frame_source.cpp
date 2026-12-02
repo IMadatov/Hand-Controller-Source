@@ -129,7 +129,7 @@ bool OpenCvFrameSource::Next(Frame& out) {
   // The Mat's real step, not cols * 3: decoded rows are routinely padded, and
   // carrying the true stride is what lets core code avoid assuming packed.
   out.view.stride = static_cast<int>(frame_.step);
-  out.view.format = PixelFormat::Bgr8;
+  out.view.format = ht::PixelFormat::Bgr8;
 
   out.timestamp_us = SteadyNowUs();
   out.index = next_index_;

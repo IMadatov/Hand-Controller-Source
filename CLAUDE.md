@@ -10,8 +10,8 @@ The main session is the **lead**. It plans, splits work, delegates, and merges r
 
 | Agent | Owns | Use for |
 |---|---|---|
-| `vision-engineer` | `cpp/base/`, `cpp/vision/`, ORT backend | tracking, landmarks, two-hand association, models |
-| `control-engineer` | `cpp/control/`, `cpp/config/` | gestures, bindings, ActionMapper, sinks, Controller |
+| `vision-engineer` | `../hand-tracker` (`ht::core`, `ht::ort`) | tracking, landmarks, two-hand association, models |
+| `control-engineer` | `cpp/control/` (`hand_features`, gestures, bindings, ActionMapper, sinks, Controller), `cpp/config/` | gestures, bindings, ActionMapper, sinks, Controller |
 | `platform-engineer` | `cpp/platform/`, `cpp/ffi/`, `cpp/app/`, `cpp/tools/` | uinput / SendInput, camera, overlay, C ABI |
 | `flutter-gui-engineer` | `gui/` | screens, theme, MockEngine / FfiEngine |
 | `test-engineer` | `cpp/tests/`, `gui/test/` | run all suites, sanitizers, goldens, failing-test-first |
@@ -31,7 +31,7 @@ Definitions are in `.claude/agents/`.
 ## Rules for everyone
 
 - Layering is one-directional and enforced by CMake. Fix the dependency, never the check.
-- OpenCV only in `hc_platform`; ORT only in `hc_vision_ort`; `hc_control` is pure.
+- OpenCV only in `hc_platform`; ORT only in `ht::ort` (from `hand-tracker`); `hc_control` is pure.
 - Normalized `0..1` coordinates everywhere except `platform/src/overlay.cpp`.
 - Every `key_press` needs a `key_release` on `ended`. Nothing may drop a release.
 - Never report success when the input sink is not really working.

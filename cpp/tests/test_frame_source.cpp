@@ -10,15 +10,15 @@
 
 #include <gtest/gtest.h>
 
-#include "hc/image_view.hpp"
 #include "hc/latest_frame_source.hpp"
 #include "hc/synthetic_frame_source.hpp"
+#include "ht/image_view.hpp"
 
 using hc::Frame;
 using hc::IFrameSource;
 using hc::LatestFrameSource;
-using hc::PixelFormat;
 using hc::SyntheticFrameSource;
+using ht::PixelFormat;
 
 namespace {
 

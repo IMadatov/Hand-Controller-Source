@@ -5,8 +5,8 @@
 
 #include <opencv2/core/mat.hpp>
 
-#include "hc/hand_observation.hpp"
-#include "hc/image_view.hpp"
+#include "ht/hand_observation.hpp"
+#include "ht/image_view.hpp"
 
 namespace hc {
 
@@ -25,7 +25,7 @@ namespace hc {
 //
 // Split out of Overlay so the drawing can be tested without a display, which
 // is the whole reason it is a free function rather than a private method.
-void DrawObservations(cv::Mat& bgr, const std::vector<HandObservation>& obs);
+void DrawObservations(cv::Mat& bgr, const std::vector<ht::HandObservation>& obs);
 
 // A caption to draw beside one hand -- its current gesture, typically.
 //
@@ -49,7 +49,7 @@ struct HandLabel {
 //
 // Call after DrawObservations, so the text sits on top of the skeleton rather
 // than under it.
-void DrawHandLabels(cv::Mat& bgr, const std::vector<HandObservation>& obs,
+void DrawHandLabels(cv::Mat& bgr, const std::vector<ht::HandObservation>& obs,
                     const std::vector<HandLabel>& labels);
 
 // Decides whether the preview window has been closed by the user.
@@ -100,7 +100,8 @@ class Overlay {
   //
   // Also pumps the UI event loop, which is why ShouldQuit's answer is only
   // current after a Render call.
-  void Render(const ImageView& frame, const std::vector<HandObservation>& obs,
+  void Render(const ht::ImageView& frame,
+              const std::vector<ht::HandObservation>& obs,
               const std::vector<HandLabel>& labels, const std::string& hud);
 
   // True once the user has asked to quit: Escape or 'q' pressed, or the

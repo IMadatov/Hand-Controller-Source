@@ -30,7 +30,7 @@ constexpr int kKnuckles[4] = {kIndexMcp, kMiddleMcp, kRingMcp, kPinkyMcp};
 // zero. See HandFeatures::palm_size.
 constexpr float kMinPalmSize = 1e-4f;
 
-float Distance(const Point2& a, const Point2& b) {
+float Distance(const ht::Point2& a, const ht::Point2& b) {
   const float dx = a.x - b.x;
   const float dy = a.y - b.y;
   return std::sqrt(dx * dx + dy * dy);
@@ -38,7 +38,7 @@ float Distance(const Point2& a, const Point2& b) {
 
 }  // namespace
 
-HandFeatures ComputeFeatures(const HandObservation& obs) {
+HandFeatures ComputeFeatures(const ht::HandObservation& obs) {
   const auto& lm = obs.landmarks;
   HandFeatures f{};
 
@@ -52,7 +52,7 @@ HandFeatures ComputeFeatures(const HandObservation& obs) {
     cx += lm[k].x;
     cy += lm[k].y;
   }
-  f.palm_center = Point2{cx / 5.0f, cy / 5.0f};
+  f.palm_center = ht::Point2{cx / 5.0f, cy / 5.0f};
 
   // The four fingers: extended when the tip is further from the wrist than
   // the PIP is. Phrased as a distance rather than as "tip is above PIP in y"

@@ -27,7 +27,7 @@ ActionMapper::TrackState* ActionMapper::FindOrCreate(
     if (t.in_use) continue;
     t.track_id = track_id;
     t.in_use = true;
-    t.smoothed = Point2{0.0f, 0.0f};
+    t.smoothed = ht::Point2{0.0f, 0.0f};
     return &t;
   }
   return nullptr;  // Table full. See Filter.
@@ -36,13 +36,13 @@ ActionMapper::TrackState* ActionMapper::FindOrCreate(
 void ActionMapper::ResetTrack(std::uint32_t track_id) {
   for (TrackState& t : tracks_) {
     if (t.in_use && t.track_id == track_id) {
-      t.smoothed = Point2{0.0f, 0.0f};
+      t.smoothed = ht::Point2{0.0f, 0.0f};
       return;
     }
   }
 }
 
-Point2 ActionMapper::Filter(std::uint32_t track_id, const Point2& raw) {
+ht::Point2 ActionMapper::Filter(std::uint32_t track_id, const ht::Point2& raw) {
   const float a = bindings_.smoothing;
   const float s = bindings_.sensitivity;
 
@@ -52,12 +52,12 @@ Point2 ActionMapper::Filter(std::uint32_t track_id, const Point2& raw) {
     // than dropping the command: a slightly jittery cursor is a far smaller
     // fault than a click that never happens because an implausible number of
     // hands were in frame.
-    return Point2{raw.x * s, raw.y * s};
+    return ht::Point2{raw.x * s, raw.y * s};
   }
 
-  state->smoothed = Point2{a * state->smoothed.x + (1.0f - a) * raw.x,
-                           a * state->smoothed.y + (1.0f - a) * raw.y};
-  return Point2{state->smoothed.x * s, state->smoothed.y * s};
+  state->smoothed = ht::Point2{a * state->smoothed.x + (1.0f - a) * raw.x,
+                               a * state->smoothed.y + (1.0f - a) * raw.y};
+  return ht::Point2{state->smoothed.x * s, state->smoothed.y * s};
 }
 
 void ActionMapper::Map(const std::vector<GestureEvent>& events,

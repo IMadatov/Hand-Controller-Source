@@ -75,7 +75,7 @@ class ActionMapper {
   struct TrackState {
     std::uint32_t track_id;
     bool in_use;
-    Point2 smoothed;  // Last smoothed motion for this track.
+    ht::Point2 smoothed;  // Last smoothed motion for this track.
   };
 
   // The one implementation behind both Map overloads. `out_origin` is null
@@ -98,7 +98,7 @@ class ActionMapper {
   // Smoothing lives here rather than in the recognizer on purpose: the
   // recognizer reports what the hand did, and how hard to filter that for
   // comfort is a per-user binding concern.
-  Point2 Filter(std::uint32_t track_id, const Point2& raw);
+  ht::Point2 Filter(std::uint32_t track_id, const ht::Point2& raw);
 
   BindingSet bindings_;
   std::array<TrackState, kMaxGestureTracks> tracks_;

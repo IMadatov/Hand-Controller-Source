@@ -4,8 +4,8 @@
 #include <cstdint>
 #include <string>
 
-#include "hc/geometry.hpp"
-#include "hc/hand_observation.hpp"
+#include "ht/geometry.hpp"
+#include "ht/hand_observation.hpp"
 
 namespace hc {
 
@@ -85,7 +85,7 @@ struct GestureEvent {
   // held gesture would hand the event to the other hand's binding and a
   // left-hand gesture would start firing right-hand commands. Identity
   // follows `track_id`; this label is fixed for the life of the gesture.
-  Handedness handedness;
+  ht::Handedness handedness;
 
   GestureKind kind;
   Phase phase;
@@ -93,7 +93,7 @@ struct GestureEvent {
   // The hand's palm centre, frame-normalized like every coordinate below the
   // platform layer. On an `Ended` caused by the hand leaving the frame this
   // is the last position observed, since there is no current one.
-  Point2 position;
+  ht::Point2 position;
 
   // Movement of `position` since the previous frame in which this track was
   // seen. Zero on `Began`, and zero on an `Ended` caused by the hand leaving
@@ -102,7 +102,7 @@ struct GestureEvent {
   // Relative rather than absolute on purpose: the mapper multiplies this by a
   // sensitivity factor, which is what lets a small hand movement cross a wide
   // display. The Python version's absolute 1:1 mapping could not.
-  Point2 delta;
+  ht::Point2 delta;
 
   // Passed straight through from the caller's frame timestamp. The recognizer
   // never reads a clock and never compares two timestamps, so a non-monotonic

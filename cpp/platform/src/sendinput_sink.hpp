@@ -47,8 +47,8 @@ class SendInputSink : public IOutputSink {
  private:
   SendInputSink(int screen_width, int screen_height);
 
-  void MoveRelative(const Point2& delta);
-  void Scroll(const Point2& delta);
+  void MoveRelative(const ht::Point2& delta);
+  void Scroll(const ht::Point2& delta);
   void ClickOnce(MouseButton button);
   void KeyDown(Key key);
   void KeyUp(Key key);

@@ -2,8 +2,8 @@
 
 #include <array>
 
-#include "hc/geometry.hpp"
-#include "hc/hand_observation.hpp"
+#include "ht/geometry.hpp"
+#include "ht/hand_observation.hpp"
 
 namespace hc {
 
@@ -27,7 +27,7 @@ struct HandFeatures {
 
   // Centroid of the wrist and the four finger knuckles. Normalized to the
   // frame, like every coordinate in the core.
-  Point2 palm_center;
+  ht::Point2 palm_center;
 
   // Wrist to middle-finger knuckle, the hand's own scale reference.
   // GUARANTEED POSITIVE: it is a divisor, and a degenerate hand (every
@@ -40,6 +40,6 @@ struct HandFeatures {
 //
 // Landmarks outside 0..1 are accepted as-is; phase 1's tracker clamps
 // nothing, and a hand partly out of frame legitimately produces them.
-HandFeatures ComputeFeatures(const HandObservation& obs);
+HandFeatures ComputeFeatures(const ht::HandObservation& obs);
 
 }  // namespace hc

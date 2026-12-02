@@ -28,7 +28,7 @@
 #include "hc/gesture_event.hpp"
 #include "hc/gesture_recognizer.hpp"
 #include "hc/hand_features.hpp"
-#include "hc/hand_observation.hpp"
+#include "ht/hand_observation.hpp"
 
 namespace {
 
@@ -67,15 +67,15 @@ std::string Num(float v) {
   return std::string(buf);
 }
 
-std::string Point(const hc::Point2& p) {
+std::string Point(const ht::Point2& p) {
   return "[" + Num(p.x) + ", " + Num(p.y) + "]";
 }
 
-const char* HandednessName(hc::Handedness h) {
+const char* HandednessName(ht::Handedness h) {
   switch (h) {
-    case hc::Handedness::Left: return "left";
-    case hc::Handedness::Right: return "right";
-    case hc::Handedness::Unknown: return "unknown";
+    case ht::Handedness::Left: return "left";
+    case ht::Handedness::Right: return "right";
+    case ht::Handedness::Unknown: return "unknown";
   }
   return "unknown";
 }
@@ -129,16 +129,16 @@ constexpr int kPip[4] = {kIndexPip, kMiddlePip, kRingPip, kPinkyPip};
 constexpr int kDip[4] = {kIndexDip, kMiddleDip, kRingDip, kPinkyDip};
 constexpr int kTip[4] = {kIndexTip, kMiddleTip, kRingTip, kPinkyTip};
 
-hc::HandObservation OpenPalm(std::uint32_t track_id, hc::Handedness hand,
-                             hc::Point2 origin) {
-  hc::HandObservation o{};
+ht::HandObservation OpenPalm(std::uint32_t track_id, ht::Handedness hand,
+                             ht::Point2 origin) {
+  ht::HandObservation o{};
   o.track_id = track_id;
   o.handedness = hand;
   o.handedness_score = 0.9f;
   o.presence = 1.0f;
 
   const auto put = [&](int i, float dx, float dy) {
-    o.landmarks[i] = hc::Point2{origin.x + dx, origin.y + dy};
+    o.landmarks[i] = ht::Point2{origin.x + dx, origin.y + dy};
   };
   put(kWrist, 0.0f, 0.0f);
   put(kThumbCmc, -0.03f, -0.02f);
@@ -154,32 +154,32 @@ hc::HandObservation OpenPalm(std::uint32_t track_id, hc::Handedness hand,
   return o;
 }
 
-void Curl(hc::HandObservation& o, int f) {
-  const hc::Point2 pip = o.landmarks[kPip[f]];
-  o.landmarks[kDip[f]] = hc::Point2{pip.x, pip.y + 0.03f};
-  o.landmarks[kTip[f]] = hc::Point2{pip.x, pip.y + 0.06f};
+void Curl(ht::HandObservation& o, int f) {
+  const ht::Point2 pip = o.landmarks[kPip[f]];
+  o.landmarks[kDip[f]] = ht::Point2{pip.x, pip.y + 0.03f};
+  o.landmarks[kTip[f]] = ht::Point2{pip.x, pip.y + 0.06f};
 }
 
-void FoldThumb(hc::HandObservation& o) {
-  const hc::Point2 index_mcp = o.landmarks[kIndexMcp];
+void FoldThumb(ht::HandObservation& o) {
+  const ht::Point2 index_mcp = o.landmarks[kIndexMcp];
   o.landmarks[kThumbIp] =
-      hc::Point2{index_mcp.x - 0.01f, index_mcp.y + 0.02f};
+      ht::Point2{index_mcp.x - 0.01f, index_mcp.y + 0.02f};
   o.landmarks[kThumbTip] =
-      hc::Point2{index_mcp.x + 0.01f, index_mcp.y + 0.01f};
+      ht::Point2{index_mcp.x + 0.01f, index_mcp.y + 0.01f};
 }
 
 // Index only: the pose the default configuration binds to cursor movement.
-hc::HandObservation PointIndex(std::uint32_t id, hc::Handedness hand,
-                               hc::Point2 origin) {
-  hc::HandObservation o = OpenPalm(id, hand, origin);
+ht::HandObservation PointIndex(std::uint32_t id, ht::Handedness hand,
+                               ht::Point2 origin) {
+  ht::HandObservation o = OpenPalm(id, hand, origin);
   for (int f = 1; f < 4; ++f) Curl(o, f);
   FoldThumb(o);
   return o;
 }
 
-hc::HandObservation Fist(std::uint32_t id, hc::Handedness hand,
-                         hc::Point2 origin) {
-  hc::HandObservation o = OpenPalm(id, hand, origin);
+ht::HandObservation Fist(std::uint32_t id, ht::Handedness hand,
+                         ht::Point2 origin) {
+  ht::HandObservation o = OpenPalm(id, hand, origin);
   for (int f = 0; f < 4; ++f) Curl(o, f);
   FoldThumb(o);
   return o;
@@ -187,9 +187,9 @@ hc::HandObservation Fist(std::uint32_t id, hc::Handedness hand,
 
 // Thumb only: the default binds this on the left hand to the right arrow,
 // pressed on `began` and released on `ended`.
-hc::HandObservation ThumbUp(std::uint32_t id, hc::Handedness hand,
-                            hc::Point2 origin) {
-  hc::HandObservation o = OpenPalm(id, hand, origin);
+ht::HandObservation ThumbUp(std::uint32_t id, ht::Handedness hand,
+                            ht::Point2 origin) {
+  ht::HandObservation o = OpenPalm(id, hand, origin);
   for (int f = 0; f < 4; ++f) Curl(o, f);
   return o;
 }
@@ -388,7 +388,7 @@ bool DumpDefaultConfiguration(hc::BindingSet& out) {
   return true;
 }
 
-void DumpObservation(const hc::HandObservation& o) {
+void DumpObservation(const ht::HandObservation& o) {
   const hc::HandFeatures f = hc::ComputeFeatures(o);
   std::printf("          {\"track_id\": %u, \"handedness\": %s, "
               "\"handedness_score\": %s, \"presence\": %s,\n",
@@ -469,24 +469,24 @@ void DumpSampleSession(const hc::BindingSet& config) {
   const int kFrames = 16;
   for (int frame = 0; frame < kFrames; ++frame) {
     const std::int64_t ts = static_cast<std::int64_t>(frame) * 11000;
-    std::vector<hc::HandObservation> hands;
+    std::vector<ht::HandObservation> hands;
 
     // Right hand: points and drifts right, then closes into a fist.
     const float drift = 0.45f + static_cast<float>(frame) * 0.012f;
     if (frame < 11) {
       hands.push_back(
-          PointIndex(1, hc::Handedness::Right, {drift, 0.80f}));
+          PointIndex(1, ht::Handedness::Right, {drift, 0.80f}));
     } else {
-      hands.push_back(Fist(1, hc::Handedness::Right, {drift, 0.80f}));
+      hands.push_back(Fist(1, ht::Handedness::Right, {drift, 0.80f}));
     }
 
     // Left hand: thumb-up for frames 4..9, absent otherwise, so the sample
     // contains a hand appearing and leaving as well as a press and release.
     if (frame >= 4 && frame <= 9) {
-      hands.push_back(ThumbUp(2, hc::Handedness::Left, {0.20f, 0.80f}));
+      hands.push_back(ThumbUp(2, ht::Handedness::Left, {0.20f, 0.80f}));
     }
 
-    for (hc::HandObservation& h : hands) h.timestamp_us = ts;
+    for (ht::HandObservation& h : hands) h.timestamp_us = ts;
 
     recognizer.Process(hands, ts, events);
     mapper.Map(events, commands);

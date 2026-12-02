@@ -15,8 +15,8 @@
 using hc::Command;
 using hc::IOutputSink;
 using hc::Key;
-using hc::Point2;
 using hc::QueuedSink;
+using ht::Point2;
 using Clock = std::chrono::steady_clock;
 
 namespace {

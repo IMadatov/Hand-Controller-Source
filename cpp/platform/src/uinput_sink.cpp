@@ -259,7 +259,7 @@ bool UinputSink::Emit(unsigned short type, unsigned short code, int value) {
 
 bool UinputSink::Sync() { return Emit(EV_SYN, SYN_REPORT, 0); }
 
-void UinputSink::MoveRelative(const Point2& delta) {
+void UinputSink::MoveRelative(const ht::Point2& delta) {
   // NOT CLAMPED, and deliberately: relative motion is what a mouse produces,
   // so the compositor stops the cursor at the screen edge itself. XTest
   // needed a clamp because it positioned absolutely and would have wrapped.
@@ -274,7 +274,7 @@ void UinputSink::MoveRelative(const Point2& delta) {
   Sync();
 }
 
-void UinputSink::Scroll(const Point2& delta) {
+void UinputSink::Scroll(const ht::Point2& delta) {
   // Only y is meaningful, per Command. REL_WHEEL counts NOTCHES, not pixels,
   // so a full screen of hand movement is deliberately a modest number of
   // them: scrolling a page per twitch would be unusable.

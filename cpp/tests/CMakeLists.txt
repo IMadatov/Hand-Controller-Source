@@ -29,22 +29,12 @@ endfunction()
 # test stops linking, and it does so here rather than in a code review.
 
 # hc_base — the primitives. These link no inference runtime at all.
-hc_add_test(test_geometry test_geometry.cpp LIBS hc_base)
 hc_add_test(test_metrics test_metrics.cpp LIBS hc_base)
 hc_add_test(test_frame_source test_frame_source.cpp LIBS hc_base)
 
-# hc_vision — the detection algorithms. Linking these against hc_vision
-# rather than hc_vision_ort is the standing proof that they need no ONNX
-# Runtime, which is the precondition for the WebAssembly port.
-hc_add_test(test_warp test_warp.cpp LIBS hc_vision)
-hc_add_test(test_anchors test_anchors.cpp LIBS hc_vision)
-hc_add_test(test_palm_decode test_palm_decode.cpp LIBS hc_vision)
-hc_add_test(test_roi test_roi.cpp LIBS hc_vision)
-hc_add_test(test_association test_association.cpp LIBS hc_vision)
-hc_add_test(test_hand_features test_hand_features.cpp LIBS hc_vision)
-
 # hc_control — the logic layer. These tests drive synthetic landmark poses
 # through the state machine, so they need no camera, no display and no model.
+hc_add_test(test_hand_features test_hand_features.cpp LIBS hc_control)
 hc_add_test(test_gesture_recognizer test_gesture_recognizer.cpp LIBS hc_control)
 
 hc_add_test(test_bindings test_bindings.cpp LIBS hc_control)
@@ -63,31 +53,6 @@ hc_add_test(test_queued_sink test_queued_sink.cpp LIBS hc_control)
 # and no display, and a failure names the wiring rather than the inference.
 hc_add_test(test_controller test_controller.cpp LIBS hc_control)
 target_include_directories(test_controller PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-
-# hc_vision_ort — the ONNX Runtime backend, and the only tests that load
-# real model files.
-hc_add_test(test_hand_tracker test_hand_tracker.cpp LIBS hc_vision_ort)
-# The tracker tests are the only ones that touch real model files and the
-# committed image fixture, so the paths are injected here rather than being
-# hardcoded in the test source. HC_PALM_MODEL / HC_LANDMARK_MODEL are the
-# absolute, fetch-time paths set by cmake/FetchModels.cmake.
-target_compile_definitions(test_hand_tracker PRIVATE
-  HC_PALM_MODEL_PATH="${HC_PALM_MODEL}"
-  HC_LANDMARK_MODEL_PATH="${HC_LANDMARK_MODEL}"
-  HC_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
-)
-target_include_directories(test_hand_tracker PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-
-# Task 10's two-hand tests need exactly the same injected paths: the same
-# models, and the same committed fixture (which they composite into
-# multi-hand frames via fixture_image.hpp).
-hc_add_test(test_hand_tracker_two test_hand_tracker_two.cpp LIBS hc_vision_ort)
-target_compile_definitions(test_hand_tracker_two PRIVATE
-  HC_PALM_MODEL_PATH="${HC_PALM_MODEL}"
-  HC_LANDMARK_MODEL_PATH="${HC_LANDMARK_MODEL}"
-  HC_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
-)
-target_include_directories(test_hand_tracker_two PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 # hc_cli — argument parsing only, and deliberately OUTSIDE the HC_BUILD_APP
 # guard below. ParseCli links nothing but the standard library, so there is no

@@ -18,8 +18,8 @@
 using hc::Command;
 using hc::Key;
 using hc::MouseButton;
-using hc::Point2;
 using hc::UinputSink;
+using ht::Point2;
 
 namespace {
 

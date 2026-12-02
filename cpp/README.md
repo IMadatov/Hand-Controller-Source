@@ -7,10 +7,11 @@ per-stage timing instrumentation.
 
 Phase 1 ended at measurement. **Phase 2 added the layers above the tracker** —
 gesture recognition, action mapping and output sinks — so it now decides what a
-pose means and what command it should produce. What it does NOT yet do is
-actually inject that command on this machine: the session is Wayland and XTest
-is silently dead there, which is explained under "Gestures, bindings and input
-injection" below and is not a detail to skip.
+pose means and what command it should produce. Injecting that command is
+session-dependent: `--sink uinput` works everywhere on Linux, and `--sink
+xtest` now also works for real on a genuine X11 session but is silently dead
+on Wayland (Xwayland included). Both are explained under "Gestures, bindings
+and input injection" below and neither is a detail to skip.
 
 Still out of scope: draw mode, the header strip, a network sink, mobile.
 
@@ -21,17 +22,17 @@ Phase 2 outcome: `docs/superpowers/reports/2026-11-15-phase2-notes.md`.
 
 | Path | Target | What it is |
 |---|---|---|
-| `base/` | `hc_base` | Primitives: geometry, image types, metrics, frame sources. **No ONNX**, no OS |
-| `vision/` | `hc_vision` | The hand-detection module: anchors, palm decode, ROI, warp, association, features, `IHandTracker`. **No ONNX** |
-| | `hc_vision_ort` | The ONNX Runtime backend — the only ORT consumer in the project |
-| `control/` | `hc_control` | The logic layer: gesture recognition, bindings, action mapping, output sinks. Pure — no OS, no OpenCV, no inference runtime |
+| *(external `hand-tracker`)* | `ht::core` | Standalone hand-tracking module: geometry, image types, `HandObservation`, anchors, palm decode, ROI, warp, association, `IHandTracker`. **No ONNX** |
+| *(external `hand-tracker`)* | `ht::ort` | The ONNX Runtime backend — the only ORT consumer |
+| `base/` | `hc_base` | Primitives: metrics, `MetricsTimingSink`, frame sources. **No ONNX**, no OS |
+| `control/` | `hc_control` | The logic layer: `HandFeatures`, gesture recognition, bindings, action mapping, output sinks. Pure — no OS, no OpenCV, no inference runtime |
 | `platform/` | `hc_platform` | The per-system layer. Frames in, pixels out, events out. The **only** target allowed OpenCV |
 | `app/` | `hc_cli` | Argument parsing. Links nothing but the standard library |
 | | `hand_controller` | `main()`, which wires every layer together |
 | `ffi/` | `hc_ffi` | The **C ABI** over `Controller`, built as `libhand_controller.so`. One artifact for Dart FFI, .NET P/Invoke or a C client |
 | `tests/` | | GoogleTest suites, one binary per unit |
-| `tools/` | `validate_models` | Produced `docs/models.md` |
-| | `xtest_probe` | Proves whether XTest actually moves the pointer |
+| `tools/` | `xtest_probe` | Proves whether XTest actually moves the pointer |
+| | `uinput_probe` | Proves whether `/dev/uinput` emits events |
 | | `dump_contract` | Emits the whole UI contract as JSON, generated from `hc_control` |
 | | `bench_control` | Per-frame cost of recognition, mapping and dispatch |
 
@@ -40,26 +41,30 @@ Phase 2 outcome: `docs/superpowers/reports/2026-11-15-phase2-notes.md`.
 The dependency order is one-directional:
 
 ```
-hc_base  <-  hc_vision  <-  hc_vision_ort
-    ^            ^                ^
-    |            |                |
-    |        hc_control           |
-    |            ^                |
-    +--------- hc_platform -------+---- hand_controller ---- hc_cli
+ht::core  <-  ht::ort
+    ^            ^
+    |            |
+ hc_base         |
+    ^            |
+    |            |
+hc_control       |
+    ^            |
+    +--- hc_platform ---+--- hand_controller --- hc_cli
 ```
 
-`hc_control` links `hc_vision` for `HandObservation` and **not**
-`hc_vision_ort`: gesture recognition consumes plain data and has no business
+`hc_control` links `hc_base` and `ht::core` for `HandObservation` and **not**
+`ht::ort`: gesture recognition consumes plain data and has no business
 carrying an inference runtime. That is asserted at configure time, not
 reviewed, and it is the precondition for a WebAssembly build that delegates
 inference to JavaScript while keeping the gesture logic.
 
-`hc_vision` is the standalone hand-detection module. It does not know what a
-gesture is, where frames come from, or how anything is drawn — it turns pixels
-into normalized landmarks and stops. Keeping it free of ONNX Runtime is what
-makes a second backend (ORT Web for WebAssembly, NNAPI, Core ML) a sibling
-target implementing the same `IHandTracker` rather than an edit to the
-algorithms.
+`ht::core` (from the sibling `hand-tracker` repository) is the standalone
+hand-detection module. It does not know what a gesture is, where frames come
+from, or how anything is drawn — it turns pixels into normalized landmarks and
+stops. Keeping it free of ONNX Runtime is what makes a second backend (ORT Web
+for WebAssembly, NNAPI, Core ML) a sibling target implementing the same
+`ht::IHandTracker` rather than an edit to the algorithms. `HandFeatures` lives
+in `hc_control` since pose feature extraction belongs to gesture recognition.
 
 `hc_platform` is where systems differ, and it holds **no logic**. What a
 gesture means and which command it maps to stays in portable code below, so
@@ -96,8 +101,9 @@ Both configurations fetch ONNX Runtime and the two ONNX models at configure
 time (hash-pinned).
 
 **Portable layers and tests only — the fast path.** No OpenCV is fetched or
-built. This is what to use when working on anything under `base/`, `vision/`
-`control/` or `app/src/cli.cpp`, and it covers 263 of the 288 tests:
+built. This is what to use when working on anything under `base/`, `control/`
+or `app/src/cli.cpp` (pass `-DHC_HAND_TRACKER_DIR=...` if `hand-tracker` is
+not a sibling directory):
 
 ```bash
 cmake -S cpp -B cpp/build -G Ninja -DHC_BUILD_APP=OFF
@@ -214,6 +220,41 @@ would need a tablet-style device and is not done. And the sink appears in
 `libinput list-devices` as *hand-controller virtual input*, deliberately: a
 program injecting input should be visible as the one doing it.
 
+### On X11, `--sink xtest` also works — with zero setup
+
+**`--sink xtest` is implemented in `cpp/platform/src/xtest_sink.{hpp,cpp}`.**
+On a real X11 session it genuinely moves the pointer, clicks and types, with
+none of `--sink uinput`'s one-time `/dev/uinput` permission step: X11 lets any
+client inject input into the session it is connected to, no udev rule, no
+group membership. Like uinput, it is reached entirely through `dlopen` /
+`dlsym` (`libX11.so.6`, `libXtst.so.6`) — nothing is linked, so this adds no
+build-time system dependency.
+
+`Create()` does not trust `XTestQueryExtension`'s answer, for the reason the
+next section exists: it empirically moves the pointer a measured amount and
+reads it back with `XQueryPointer` before declaring the sink usable, then
+restores the original position regardless of outcome — exactly what
+`cpp/tools/xtest_probe` does, fixed to target the screen centre rather than a
+fixed offset from wherever the pointer happens to be (the fixed-offset version
+could walk past a screen edge and misreport a working session as broken).
+
+Measured on an `$XDG_SESSION_TYPE=x11` session with `$WAYLAND_DISPLAY` unset:
+
+```
+$ ./cpp/build-app/bin/hand_controller --sink xtest --synthetic 640x480 --frames 5 --headless
+xtest: connected to the X display
+sink: xtest, injecting input
+```
+
+And driving `XtestSink` directly with a `MoveCursorRelative` command (not just
+`Create()` succeeding) and reading the real pointer position back before and
+after:
+
+```
+before: 2051,525
+after:  2627,525
+```
+
 ### Wayland: XTest reports success and does nothing
 
 > On a **Wayland** session, `XTestFakeMotionEvent` returns success and the
@@ -222,7 +263,8 @@ program injecting input should be visible as the one doing it.
 > says it works.
 
 This is measured, not assumed — `cpp/tools/xtest_probe` is committed so it is
-repeatable:
+repeatable, and this transcript is kept as historical evidence of the failure
+mode `XtestSink::Create()` now checks for on every run:
 
 ```
 $ ./cpp/build/tools/xtest_probe
@@ -233,18 +275,18 @@ pointer after:  1920,540
 RESULT: XTest SILENTLY DID NOTHING (returned success, no move)
 ```
 
-Consequently **`--sink xtest` is not built** and refuses with that explanation
-rather than pretending: a sink that reports success while moving nothing is the
-exact failure this project is trying not to ship. `--sink uinput` above is what
-replaced it, and it covers X11 too — which is why XTest is now unlikely ever to
-be worth writing.
-
-Note also that **X11 is not reachable on this machine at all**: Ubuntu 26.04
-ships GNOME 50, which dropped the Xorg session, so `/usr/share/xsessions` does
-not exist and the display manager offers Wayland only. `libei` remains the
-"correct" Wayland answer and is still out of scope — it needs a system library
-the project's build rules forbid, plus a portal permission dialog, and uinput
-reaches the same result with neither.
+On a session like that, `--sink xtest` still refuses — `XtestSink::Create()`
+performs the same empirical check and returns nullptr with an error naming the
+Wayland trap and pointing at `--sink uinput`, rather than reporting success for
+a sink that moves nothing. The original development machine for this project
+was exactly such a session: Ubuntu 26.04's GNOME 50 dropped the Xorg session
+entirely, so `/usr/share/xsessions` does not exist there and the display
+manager offers Wayland only — there was and is no way to reach a real X11
+session on that machine, which is why `--sink uinput` is the one to reach for
+first if you are not sure which kind of session you have. `libei` remains the
+"correct" Wayland answer for a sink that does not yet exist here — it needs a
+system library the project's build rules forbid, plus a portal permission
+dialog, and uinput reaches the same result with neither.
 
 ### The bindings file
 
@@ -359,7 +401,7 @@ configured, compiled and run on it. By that standard:
 | Linux x64 | **Verified.** Everything above was built and run here, including input injection through `--sink uinput` — the cursor was observed to move on a Wayland session |
 | Windows x64 | **Untested.** The CMake exists and is believed correct — `cmake/FetchOnnxRuntime.cmake` selects the hash-pinned `win-x64` ONNX Runtime archive — but it has never been configured, compiled or run. No Windows machine was available. The `SendInput` sink behind `--sink sendinput` is written and reachable, and has **never been compiled**: the whole file sits behind `#ifdef _WIN32`, so on Linux not even the compiler has read it. There is deliberately no test for it |
 | macOS | **Absent.** `FetchOnnxRuntime.cmake` has no `osx` branch at all. Adding one is an archive URL, a SHA256 and an `elseif`; it is cheap but it has not been done |
-| Android / iOS | **Not attempted.** C++17 was chosen for NDK compatibility and ONNX Runtime ships for both, so `hc_base`, `hc_vision` and `hc_vision_ort` should port. Frame acquisition (CameraX, AVFoundation) and rendering have no OpenCV path and would be new `hc_platform` implementations |
+| Android / iOS | **Not attempted.** C++17 was chosen for NDK compatibility and ONNX Runtime ships for both, so `ht::core`, `ht::ort`, `hc_base`, and `hc_control` should port. Frame acquisition (CameraX, AVFoundation) and rendering have no OpenCV path and would be new `hc_platform` implementations |
 
 The portable layers carry no platform-specific code to port — that is the
 point of the split. Divergence is concentrated in `platform/`, and grows when

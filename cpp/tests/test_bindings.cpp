@@ -8,20 +8,20 @@
 
 #include "hc/command.hpp"
 #include "hc/gesture_event.hpp"
-#include "hc/hand_observation.hpp"
+#include "ht/hand_observation.hpp"
 
 using hc::Binding;
 using hc::BindingSet;
 using hc::Command;
 using hc::DefaultBindingsText;
 using hc::GestureKind;
-using hc::Handedness;
 using hc::HandSelector;
 using hc::HandSelectorMatches;
 using hc::Key;
 using hc::MouseButton;
 using hc::ParseBindings;
 using hc::SerializeBindings;
+using ht::Handedness;
 using Phase = hc::GestureEvent::Phase;
 
 namespace {

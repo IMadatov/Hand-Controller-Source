@@ -11,12 +11,12 @@
 #include <opencv2/videoio.hpp>
 
 #include "hc/frame_source.hpp"
-#include "hc/image_view.hpp"
+#include "ht/image_view.hpp"
 
 using hc::CameraOptions;
 using hc::Frame;
 using hc::OpenCvFrameSource;
-using hc::PixelFormat;
+using ht::PixelFormat;
 
 namespace {
 

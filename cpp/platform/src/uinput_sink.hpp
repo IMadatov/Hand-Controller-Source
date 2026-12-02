@@ -101,8 +101,8 @@ class UinputSink : public IOutputSink {
   bool Emit(unsigned short type, unsigned short code, int value);
   bool Sync();
 
-  void MoveRelative(const Point2& delta);
-  void Scroll(const Point2& delta);
+  void MoveRelative(const ht::Point2& delta);
+  void Scroll(const ht::Point2& delta);
   void ClickOnce(MouseButton button);
   void KeyDown(Key key);
   void KeyUp(Key key);

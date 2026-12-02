@@ -1,6 +1,6 @@
 # The application: argument parsing plus main(). Everything platform-specific
-# lives in ../platform, and everything portable below that in ../base,
-# ../vision.
+# lives in ../platform, portable control/base below that, and tracking in
+# hand-tracker (ht::core / ht::ort).
 
 # hc_cli — the command-line parser.
 #
@@ -21,7 +21,7 @@ target_include_directories(hc_cli PUBLIC
 # business knowing which operating system it is on.
 hc_assert_no_forbidden_deps(hc_cli)
 hc_assert_does_not_link(hc_cli FORBIDDEN
-  hc_base hc_vision hc_vision_ort hc_control hc_platform hand_controller
+  hc_base ht_core ht::core ht_ort ht::ort hc_control hc_platform hand_controller
 )
 
 # The executable needs the platform layer, so it only exists when that layer
@@ -34,15 +34,15 @@ endif()
 # Only main.cpp: this is the one place in the project that knows about every
 # layer at once, because wiring them together is precisely what it is for.
 #
-# hc_vision_ort appears here rather than in hc_platform because choosing the
+# ht::ort appears here rather than in hc_platform because choosing the
 # inference backend is an application decision. Swapping it for a different
-# IHandTracker implementation is a change to this line.
+# ht::IHandTracker implementation is a change to this line.
 add_executable(hand_controller src/main.cpp)
 target_link_libraries(hand_controller PRIVATE
   hc_cli
   hc_control
   hc_platform
-  hc_vision_ort
+  ht::ort
 )
 
 # The model paths are injected the same way the tracker tests get them --

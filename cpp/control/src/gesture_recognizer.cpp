@@ -194,8 +194,8 @@ GestureRecognizer::TrackState* GestureRecognizer::FindOrCreate(
     t.track_id = track_id;
     t.in_use = true;
     t.active = GestureKind::None;
-    t.latched_handedness = Handedness::Unknown;
-    t.last_position = Point2{0.0f, 0.0f};
+    t.latched_handedness = ht::Handedness::Unknown;
+    t.last_position = ht::Point2{0.0f, 0.0f};
     t.has_position = false;
     t.challenger = GestureKind::None;
     t.challenger_frames = 0;
@@ -209,14 +209,14 @@ GestureRecognizer::TrackState* GestureRecognizer::FindOrCreate(
   return nullptr;
 }
 
-void GestureRecognizer::Process(const std::vector<HandObservation>& hands,
+void GestureRecognizer::Process(const std::vector<ht::HandObservation>& hands,
                                 std::int64_t timestamp_us,
                                 std::vector<GestureEvent>& out) {
   out.clear();
 
   for (TrackState& t : tracks_) t.seen_this_frame = false;
 
-  for (const HandObservation& hand : hands) {
+  for (const ht::HandObservation& hand : hands) {
     TrackState* state = FindOrCreate(hand.track_id);
     if (state == nullptr) continue;  // At capacity; see FindOrCreate.
     state->seen_this_frame = true;
@@ -226,11 +226,11 @@ void GestureRecognizer::Process(const std::vector<HandObservation>& hands,
     // Movement since this track's previous frame, which is not the same thing
     // as movement since the gesture began -- a hand can be tracked for a
     // while before any gesture latches.
-    const Point2 motion =
+    const ht::Point2 motion =
         state->has_position
-            ? Point2{f.palm_center.x - state->last_position.x,
-                     f.palm_center.y - state->last_position.y}
-            : Point2{0.0f, 0.0f};
+            ? ht::Point2{f.palm_center.x - state->last_position.x,
+                         f.palm_center.y - state->last_position.y}
+            : ht::Point2{0.0f, 0.0f};
     state->last_position = f.palm_center;
     state->has_position = true;
 
@@ -264,7 +264,7 @@ void GestureRecognizer::Process(const std::vector<HandObservation>& hands,
       ev.kind = best;
       ev.phase = GestureEvent::Phase::Began;
       ev.handedness = state->latched_handedness;
-      ev.delta = Point2{0.0f, 0.0f};  // No motion belongs to a gesture's start.
+      ev.delta = ht::Point2{0.0f, 0.0f};  // No motion belongs to a gesture's start.
       out.push_back(ev);
       continue;
     }
@@ -355,7 +355,7 @@ void GestureRecognizer::Process(const std::vector<HandObservation>& hands,
       ev.kind = t.active;
       ev.phase = GestureEvent::Phase::Ended;
       ev.position = t.last_position;  // No current observation to read.
-      ev.delta = Point2{0.0f, 0.0f};
+      ev.delta = ht::Point2{0.0f, 0.0f};
       ev.timestamp_us = timestamp_us;
       out.push_back(ev);
     }

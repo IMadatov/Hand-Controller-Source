@@ -10,10 +10,10 @@
 #include "hc/frame_source.hpp"
 #include "hc/gesture_event.hpp"
 #include "hc/gesture_recognizer.hpp"
-#include "hc/hand_observation.hpp"
-#include "hc/hand_tracker.hpp"
 #include "hc/metrics.hpp"
 #include "hc/output_sink.hpp"
+#include "ht/hand_observation.hpp"
+#include "ht/hand_tracker.hpp"
 
 namespace hc {
 
@@ -73,7 +73,7 @@ class Controller {
   // its own Stage::CaptureWait samples to it; the tracker records its own
   // stages directly and this class does not double-count them.
   Controller(std::unique_ptr<IFrameSource> source,
-             std::unique_ptr<IHandTracker> tracker,
+             std::unique_ptr<ht::IHandTracker> tracker,
              std::unique_ptr<IOutputSink> sink, ControllerConfig config,
              Metrics* metrics = nullptr);
 
@@ -114,7 +114,7 @@ class Controller {
   //
   // Caller-owned buffer, so a loop can hold one across the session and stop
   // allocating once it has grown. Same convention as IHandTracker::Process.
-  void PollObservations(std::vector<HandObservation>& out) const;
+  void PollObservations(std::vector<ht::HandObservation>& out) const;
 
   // The commands the last stepped frame produced, on the same terms.
   //
@@ -209,7 +209,7 @@ class Controller {
   enum class State { Idle, Running, Ended, Stopped };
 
   std::unique_ptr<IFrameSource> source_;
-  std::unique_ptr<IHandTracker> tracker_;
+  std::unique_ptr<ht::IHandTracker> tracker_;
   std::unique_ptr<IOutputSink> sink_;
   Metrics* metrics_;
 
@@ -224,7 +224,7 @@ class Controller {
   // The last frame's results, held so Poll* can report them and so the steady
   // state allocates nothing.
   Frame frame_{};
-  std::vector<HandObservation> observations_;
+  std::vector<ht::HandObservation> observations_;
   std::vector<GestureEvent> events_;
   std::vector<Command> commands_;
   std::vector<std::uint32_t> command_origins_;

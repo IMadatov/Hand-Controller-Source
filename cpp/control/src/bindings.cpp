@@ -96,17 +96,17 @@ bool HandSelectorFromName(const char* name, HandSelector& out) {
   return false;
 }
 
-bool HandSelectorMatches(HandSelector selector, Handedness handedness) {
+bool HandSelectorMatches(HandSelector selector, ht::Handedness handedness) {
   switch (selector) {
     case HandSelector::Any:
-      // Including Handedness::Unknown. That is the entire reason Any exists:
+      // Including ht::Handedness::Unknown. That is the entire reason Any exists:
       // phase 1 measured the label's confidence as low as 0.575, so a hand
       // the model could not name must still be bindable.
       return true;
     case HandSelector::Left:
-      return handedness == Handedness::Left;
+      return handedness == ht::Handedness::Left;
     case HandSelector::Right:
-      return handedness == Handedness::Right;
+      return handedness == ht::Handedness::Right;
   }
   return false;
 }

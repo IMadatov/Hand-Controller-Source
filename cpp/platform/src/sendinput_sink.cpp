@@ -114,7 +114,7 @@ SendInputSink::~SendInputSink() {
   ReleaseAll();
 }
 
-void SendInputSink::MoveRelative(const Point2& delta) {
+void SendInputSink::MoveRelative(const ht::Point2& delta) {
   // Absolute positioning over MOUSEEVENTF_MOVE, deliberately: relative moves
   // are run through the user's pointer speed and acceleration curve, so the
   // same hand movement would cover a different distance on two machines and
@@ -141,7 +141,7 @@ void SendInputSink::MoveRelative(const Point2& delta) {
   SendOne(input);
 }
 
-void SendInputSink::Scroll(const Point2& delta) {
+void SendInputSink::Scroll(const ht::Point2& delta) {
   // Only y is meaningful, per Command. The sign is inverted because screen y
   // grows downward while a positive wheel delta scrolls the content up:
   // moving the hand down should move the page down.

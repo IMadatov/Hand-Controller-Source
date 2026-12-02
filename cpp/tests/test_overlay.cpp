@@ -9,13 +9,13 @@
 
 #include <opencv2/core.hpp>
 
-#include "hc/geometry.hpp"
-#include "hc/hand_observation.hpp"
+#include "ht/geometry.hpp"
+#include "ht/hand_observation.hpp"
 
 using hc::DrawObservations;
-using hc::Handedness;
-using hc::HandObservation;
-using hc::Point2;
+using ht::Handedness;
+using ht::HandObservation;
+using ht::Point2;
 
 namespace {
 

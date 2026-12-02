@@ -14,7 +14,7 @@ using hc::Key;
 using hc::LoggingSink;
 using hc::MouseButton;
 using hc::NullSink;
-using hc::Point2;
+using ht::Point2;
 
 namespace {
 

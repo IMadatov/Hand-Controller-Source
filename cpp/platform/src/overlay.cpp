@@ -73,7 +73,7 @@ int ToPixel(float normalized, int extent) {
 // A landmark as a pixel point, or no value if its coordinates are not finite.
 // NaN survives both comparisons in a clamp, so it has to be rejected here
 // rather than relied on to clamp into range.
-bool ToPixelPoint(const Point2& p, int width, int height, cv::Point& out) {
+bool ToPixelPoint(const ht::Point2& p, int width, int height, cv::Point& out) {
   if (!std::isfinite(p.x) || !std::isfinite(p.y)) return false;
   out = cv::Point(ToPixel(p.x, width), ToPixel(p.y, height));
   return true;
@@ -93,13 +93,14 @@ int WindowImageWidth(const std::string& title) {
 
 }  // namespace
 
-void DrawObservations(cv::Mat& bgr, const std::vector<HandObservation>& obs) {
+void DrawObservations(cv::Mat& bgr,
+                      const std::vector<ht::HandObservation>& obs) {
   if (bgr.empty() || bgr.type() != CV_8UC3) return;
 
   const int width = bgr.cols;
   const int height = bgr.rows;
 
-  for (const HandObservation& hand : obs) {
+  for (const ht::HandObservation& hand : obs) {
     const Bgr& v = kTrackColors[hand.track_id % kTrackColorCount];
     const cv::Scalar color(v.b, v.g, v.r);
 
@@ -124,7 +125,7 @@ void DrawObservations(cv::Mat& bgr, const std::vector<HandObservation>& obs) {
   }
 }
 
-void DrawHandLabels(cv::Mat& bgr, const std::vector<HandObservation>& obs,
+void DrawHandLabels(cv::Mat& bgr, const std::vector<ht::HandObservation>& obs,
                     const std::vector<HandLabel>& labels) {
   if (bgr.empty() || bgr.type() != CV_8UC3) return;
 
@@ -134,7 +135,7 @@ void DrawHandLabels(cv::Mat& bgr, const std::vector<HandObservation>& obs,
   for (const HandLabel& label : labels) {
     if (label.text.empty()) continue;
 
-    for (const HandObservation& hand : obs) {
+    for (const ht::HandObservation& hand : obs) {
       if (hand.track_id != label.track_id) continue;
 
       // Anchored to the hand's HIGHEST valid landmark, so the caption sits
@@ -144,7 +145,7 @@ void DrawHandLabels(cv::Mat& bgr, const std::vector<HandObservation>& obs,
       int top_x = 0;
       int top_y = height;
       bool found = false;
-      for (const Point2& p : hand.landmarks) {
+      for (const ht::Point2& p : hand.landmarks) {
         cv::Point pixel;
         if (!ToPixelPoint(p, width, height, pixel)) continue;
         if (!found || pixel.y < top_y) {
@@ -192,7 +193,8 @@ Overlay::~Overlay() {
   if (created_) cv::destroyWindow(title_);
 }
 
-void Overlay::Render(const ImageView& frame, const std::vector<HandObservation>& obs,
+void Overlay::Render(const ht::ImageView& frame,
+                     const std::vector<ht::HandObservation>& obs,
                      const std::vector<HandLabel>& labels,
                      const std::string& hud) {
   // Once either quit route has fired there is nothing left to draw, and
@@ -230,7 +232,7 @@ void Overlay::Render(const ImageView& frame, const std::vector<HandObservation>&
   // which is free to reuse the buffer, and scribbling on them would corrupt
   // whatever else reads the same frame.
   cv::Mat canvas;
-  if (frame.format == PixelFormat::Rgb8) {
+  if (frame.format == ht::PixelFormat::Rgb8) {
     cv::cvtColor(view, canvas, cv::COLOR_RGB2BGR);
   } else {
     canvas = view.clone();

@@ -6,7 +6,7 @@
 
 #include "hc/gesture_event.hpp"
 #include "hc/hand_features.hpp"
-#include "hc/hand_observation.hpp"
+#include "ht/hand_observation.hpp"
 
 namespace hc {
 
@@ -129,7 +129,7 @@ class GestureRecognizer {
   // pose relaxed, the `Ended` is emitted on that frame and any new gesture
   // begins on a later one -- a release and an unrelated press never arrive
   // from the same frame.
-  void Process(const std::vector<HandObservation>& hands,
+  void Process(const std::vector<ht::HandObservation>& hands,
                std::int64_t timestamp_us, std::vector<GestureEvent>& out);
 
   // Forgets `track_id` WITHOUT emitting anything.
@@ -151,12 +151,12 @@ class GestureRecognizer {
     std::uint32_t track_id;
     bool in_use;
     GestureKind active;
-    Handedness latched_handedness;  // Fixed at Began. See GestureEvent.
+    ht::Handedness latched_handedness;  // Fixed at Began. See GestureEvent.
 
     // Palm centre on this track's previous frame, and whether there was one.
     // `has_position` is false for exactly one frame per track, and without it
     // a newly seen hand would report a delta measured from the origin.
-    Point2 last_position;
+    ht::Point2 last_position;
     bool has_position;
 
     // The gesture currently contesting `active`, and for how many CONSECUTIVE

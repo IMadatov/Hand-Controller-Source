@@ -28,7 +28,7 @@ target_include_directories(hc_ffi PUBLIC
 target_link_libraries(hc_ffi PRIVATE
   hc_control
   hc_platform
-  hc_vision_ort
+  ht::ort
 )
 
 # The same injected, absolute, fetch-time model paths the executable and the
