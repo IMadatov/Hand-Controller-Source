@@ -1,11 +1,21 @@
-
 hand_controller_env
 output
 dist
 build
 build-asan
-cpp/build*/
 Design
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+.widget_preview/
+*.log
+*.swp
+.DS_Store
+
 # Local Claude Code state stays private; the shared agent team is tracked.
 .claude/*
 !.claude/agents/
