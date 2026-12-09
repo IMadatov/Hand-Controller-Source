@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../domain/bindings.dart';
 import '../domain/command.dart';
 import '../domain/gesture.dart';
 import '../domain/observation.dart';
@@ -105,6 +106,7 @@ class _LiveViewScreenState extends State<LiveViewScreen> {
   @override
   Widget build(BuildContext context) {
     final engine = EngineScope.of(context);
+    final dpadConfig = BindingsScope.of(context).draft?.dpad ?? const DpadConfig();
     final t = AppStrings.of(context);
     final hands = _frame?.hands ?? const <HandObservation>[];
     final metrics = _frame?.metrics ?? EngineMetrics.zero;
@@ -136,6 +138,8 @@ class _LiveViewScreenState extends State<LiveViewScreen> {
                           hands: hands,
                           gestures: _gestures,
                           caption: t.previewCaption,
+                          dpadState: _frame?.dpadState,
+                          dpadConfig: dpadConfig,
                           badge: state.lifecycle == EngineLifecycle.running
                               ? HcPill(
                                   label: t.liveBadge,
@@ -387,7 +391,12 @@ class _CameraRow extends StatelessWidget {
       );
     }
 
-    final selected = state.camera ?? found.first;
+    final unique = <CameraDevice>[];
+    for (final c in found) {
+      if (!unique.contains(c)) unique.add(c);
+    }
+    final selected =
+        unique.contains(state.camera) ? state.camera! : unique.first;
 
     return HcPanel(
       padding: const EdgeInsets.symmetric(
@@ -416,7 +425,7 @@ class _CameraRow extends StatelessWidget {
                   color: HcColors.textFaint,
                 ),
                 items: [
-                  for (final camera in found)
+                  for (final camera in unique)
                     DropdownMenuItem(
                       value: camera,
                       child: Text(

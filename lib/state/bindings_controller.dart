@@ -116,6 +116,12 @@ class BindingsController extends ChangeNotifier {
     _update(d.copyWith(dpadDistanceY: value));
   }
 
+  void setDpadHoldMs(int value) {
+    final d = _draft;
+    if (d == null) return;
+    _update(d.copyWith(dpadHoldMs: value));
+  }
+
   void setDpad(DpadConfig dpad) {
     final d = _draft;
     if (d == null) return;
@@ -222,6 +228,7 @@ class BindingsController extends ChangeNotifier {
       a.smoothing == b.smoothing &&
       a.dpadDistanceX == b.dpadDistanceX &&
       a.dpadDistanceY == b.dpadDistanceY &&
+      a.dpadHoldMs == b.dpadHoldMs &&
       a.dpad == b.dpad &&
       a.bindings.length == b.bindings.length &&
       !a.bindings.indexed.any((e) => b.bindings[e.$1] != e.$2);

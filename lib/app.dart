@@ -177,31 +177,54 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   var _section = AppSection.live;
   var _overlayMode = false;
+  var _overlayDpad = true;
   var _overlayHelp = false;
 
   void _enterOverlay() {
     setState(() {
       _overlayMode = true;
+      _overlayDpad = true;
       _overlayHelp = false;
     });
+    final size = TrayOverlay.floatingSizeFor(
+      showDpad: true,
+      showHelp: false,
+    );
     WindowControls.setOverlayMode(
       true,
-      width: TrayOverlay.floatingSize.width.toInt(),
-      height: TrayOverlay.floatingSize.height.toInt(),
+      width: size.width.toInt(),
+      height: size.height.toInt(),
     );
   }
 
   void _exitOverlay() {
     setState(() {
       _overlayMode = false;
+      _overlayDpad = false;
       _overlayHelp = false;
     });
     WindowControls.setOverlayMode(false);
   }
 
+  void _toggleOverlayDpad(bool open) {
+    setState(() => _overlayDpad = open);
+    final size = TrayOverlay.floatingSizeFor(
+      showDpad: _overlayDpad,
+      showHelp: _overlayHelp,
+    );
+    WindowControls.setOverlayMode(
+      true,
+      width: size.width.toInt(),
+      height: size.height.toInt(),
+    );
+  }
+
   void _toggleOverlayHelp(bool open) {
     setState(() => _overlayHelp = open);
-    final size = open ? TrayOverlay.floatingHelpSize : TrayOverlay.floatingSize;
+    final size = TrayOverlay.floatingSizeFor(
+      showDpad: _overlayDpad,
+      showHelp: _overlayHelp,
+    );
     WindowControls.setOverlayMode(
       true,
       width: size.width.toInt(),
@@ -216,6 +239,8 @@ class _AppShellState extends State<AppShell> {
         backgroundColor: HcColors.background,
         body: TrayOverlay(
           floatingMode: true,
+          showDpad: _overlayDpad,
+          onDpadChanged: _toggleOverlayDpad,
           showHelp: _overlayHelp,
           onHelpChanged: _toggleOverlayHelp,
           onExpand: _exitOverlay,

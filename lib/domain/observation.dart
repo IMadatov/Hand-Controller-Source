@@ -129,6 +129,16 @@ class CameraDevice {
 
   /// e.g. `/dev/video0`. Shown because a user with two cameras picks by it.
   final String path;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CameraDevice &&
+      other.id == id &&
+      other.name == name &&
+      other.path == path;
+
+  @override
+  int get hashCode => Object.hash(id, name, path);
 }
 
 /// A frame's worth of measured cost, for the header readout and the

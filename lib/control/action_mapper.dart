@@ -28,6 +28,19 @@ class _LeftDpadState {
   NormPoint? anchor;
   DpadDirection? activeDir;
   HcKey? activeKey;
+  DpadDirection? pendingDir;
+  int pendingSinceUs = 0;
+  double nx = 0.0;
+  double ny = 0.0;
+  double holdProgress = 0.0;
+
+  void clearHold() {
+    activeDir = null;
+    activeKey = null;
+    pendingDir = null;
+    pendingSinceUs = 0;
+    holdProgress = 0.0;
+  }
 }
 
 class ActionMapper {
@@ -42,8 +55,10 @@ class ActionMapper {
   final Map<int, NormPoint> _smoothed = {};
   final Map<int, _PalmTrackState> _palmTracks = {};
   final Map<int, _LeftDpadState> _leftDpadTracks = {};
+  DpadVisualState? _latestDpadState;
 
   BindingSet get bindings => _bindings;
+  DpadVisualState? get latestDpadState => _latestDpadState;
 
   void setBindings(BindingSet bindings) {
     _bindings = bindings;
@@ -54,6 +69,7 @@ class ActionMapper {
     _smoothed.clear();
     _palmTracks.clear();
     _leftDpadTracks.clear();
+    _latestDpadState = null;
   }
 
   NormPoint _filter(int trackId, NormPoint raw) {
@@ -281,6 +297,7 @@ class ActionMapper {
     required bool delivered,
   }) {
     final records = <CommandRecord>[];
+    _latestDpadState = null;
 
     void emitKey(CommandKind kind, GesturePhase phase, HcKey key) {
       records.add(CommandRecord(
@@ -318,6 +335,8 @@ class ActionMapper {
       }
     }
 
+    final holdUs = _bindings.dpadHoldMs * 1000;
+
     for (final hand in hands) {
       if (hand.handedness != Handedness.left) continue;
 
@@ -328,9 +347,10 @@ class ActionMapper {
       if (!isActive) {
         if (state.activeKey != null) {
           emitKey(CommandKind.keyRelease, GesturePhase.ended, state.activeKey!);
-          state.activeKey = null;
         }
-        state.activeDir = null;
+        state.clearHold();
+        state.nx = 0.0;
+        state.ny = 0.0;
         state.anchor = null;
         continue;
       }
@@ -338,6 +358,18 @@ class ActionMapper {
       final anchor = state.anchor;
       if (anchor == null) {
         state.anchor = f.palmCenter;
+        state.clearHold();
+        state.nx = 0.0;
+        state.ny = 0.0;
+        _latestDpadState ??= DpadVisualState(
+          anchor: f.palmCenter,
+          palmCenter: f.palmCenter,
+          nx: 0.0,
+          ny: 0.0,
+          distanceX: _bindings.dpadDistanceX,
+          distanceY: _bindings.dpadDistanceY,
+          holdMs: _bindings.dpadHoldMs,
+        );
         continue;
       }
 
@@ -345,20 +377,75 @@ class ActionMapper {
       final dy = f.palmCenter.y - anchor.y;
       final nx = dx / _bindings.dpadDistanceX;
       final ny = dy / _bindings.dpadDistanceY;
-      final desiredDir = _pickDpadDir(nx, ny, state.activeDir);
-      final desiredKey =
-          desiredDir == null ? null : _bindings.dpad.keyFor(desiredDir);
+      state.nx = nx;
+      state.ny = ny;
 
-      if (desiredKey != state.activeKey) {
+      final desiredDir =
+          _pickDpadDir(nx, ny, state.activeDir ?? state.pendingDir);
+
+      if (desiredDir == null) {
         if (state.activeKey != null) {
           emitKey(CommandKind.keyRelease, GesturePhase.ended, state.activeKey!);
         }
-        if (desiredKey != null) {
+        state.clearHold();
+      } else if (desiredDir == state.activeDir) {
+        final desiredKey = _bindings.dpad.keyFor(desiredDir);
+        if (desiredKey != state.activeKey) {
+          if (state.activeKey != null) {
+            emitKey(
+                CommandKind.keyRelease, GesturePhase.ended, state.activeKey!);
+          }
           emitKey(CommandKind.keyPress, GesturePhase.began, desiredKey);
+          state.activeKey = desiredKey;
         }
-        state.activeKey = desiredKey;
+        state.pendingDir = null;
+        state.holdProgress = 1.0;
+      } else {
+        if (state.activeKey != null) {
+          emitKey(CommandKind.keyRelease, GesturePhase.ended, state.activeKey!);
+          state.activeKey = null;
+          state.activeDir = null;
+        }
+
+        if (holdUs <= 0) {
+          final desiredKey = _bindings.dpad.keyFor(desiredDir);
+          emitKey(CommandKind.keyPress, GesturePhase.began, desiredKey);
+          state.activeDir = desiredDir;
+          state.activeKey = desiredKey;
+          state.pendingDir = null;
+          state.holdProgress = 1.0;
+        } else if (state.pendingDir != desiredDir) {
+          state.pendingDir = desiredDir;
+          state.pendingSinceUs = hand.timestampUs;
+          state.holdProgress = 0.0;
+        } else {
+          final elapsedUs = math.max(0, hand.timestampUs - state.pendingSinceUs);
+          if (elapsedUs >= holdUs) {
+            final desiredKey = _bindings.dpad.keyFor(desiredDir);
+            emitKey(CommandKind.keyPress, GesturePhase.began, desiredKey);
+            state.activeDir = desiredDir;
+            state.activeKey = desiredKey;
+            state.pendingDir = null;
+            state.holdProgress = 1.0;
+          } else {
+            state.holdProgress = (elapsedUs / holdUs).clamp(0.0, 1.0);
+          }
+        }
       }
-      state.activeDir = desiredDir;
+
+      _latestDpadState ??= DpadVisualState(
+        anchor: anchor,
+        palmCenter: f.palmCenter,
+        nx: state.nx,
+        ny: state.ny,
+        distanceX: _bindings.dpadDistanceX,
+        distanceY: _bindings.dpadDistanceY,
+        hoveredDir: state.activeDir ?? state.pendingDir,
+        holdProgress: state.holdProgress,
+        triggeredDir: state.activeDir,
+        triggeredKey: state.activeKey,
+        holdMs: _bindings.dpadHoldMs,
+      );
     }
 
     return records;

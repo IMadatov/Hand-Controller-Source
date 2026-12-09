@@ -10,6 +10,7 @@ static constexpr gint kDefaultNormalHeight = 800;
 
 struct WindowBridgeState {
   GtkWindow* window;
+  FlView* view;
   bool in_overlay;
   bool saved_valid;
   bool saved_maximized;
@@ -18,9 +19,34 @@ struct WindowBridgeState {
   gint saved_w;
   gint saved_h;
   bool overlay_pos_saved;
+  bool overlay_user_moved;
   gint overlay_x;
   gint overlay_y;
+  gint overlay_w;
+  gint overlay_h;
+  gint overlay_target_x;
+  gint overlay_target_y;
+  guint resize_timer_id;
 };
+
+static gboolean retry_overlay_resize_cb(gpointer data) {
+  WindowBridgeState* state = static_cast<WindowBridgeState*>(data);
+  state->resize_timer_id = 0;
+  if (!state->in_overlay) return G_SOURCE_REMOVE;
+  gtk_window_resize(state->window, state->overlay_w, state->overlay_h);
+  gtk_window_move(state->window, state->overlay_target_x,
+                  state->overlay_target_y);
+  return G_SOURCE_REMOVE;
+}
+
+static void destroy_bridge_state(gpointer data) {
+  WindowBridgeState* state = static_cast<WindowBridgeState*>(data);
+  if (state->resize_timer_id != 0) {
+    g_source_remove(state->resize_timer_id);
+    state->resize_timer_id = 0;
+  }
+  g_free(state);
+}
 
 static GdkRectangle get_workarea(GtkWindow* window) {
   GdkRectangle area = {0, 0, 1920, 1080};
@@ -46,11 +72,17 @@ static void set_overlay_mode(WindowBridgeState* state,
                              gint width,
                              gint height) {
   GtkWindow* window = state->window;
+  if (state->resize_timer_id != 0) {
+    g_source_remove(state->resize_timer_id);
+    state->resize_timer_id = 0;
+  }
+
   if (enabled) {
     const bool entering = !state->in_overlay;
+    const bool was_maximized = entering && gtk_window_is_maximized(window);
     if (entering) {
-      state->saved_maximized = gtk_window_is_maximized(window);
-      if (state->saved_maximized) {
+      state->saved_maximized = was_maximized;
+      if (was_maximized) {
         gtk_window_unmaximize(window);
       }
       gtk_window_get_position(window, &state->saved_x, &state->saved_y);
@@ -63,6 +95,13 @@ static void set_overlay_mode(WindowBridgeState* state,
       state->in_overlay = true;
     }
 
+    // Keep GTK's resizable property TRUE; setting it to FALSE forces
+    // WM_NORMAL_HINTS min/max back to the initial 1280x800 default_size.
+    gtk_window_set_resizable(window, TRUE);
+    gtk_widget_set_size_request(GTK_WIDGET(state->view), width, height);
+    gtk_widget_set_size_request(GTK_WIDGET(window), width, height);
+    gtk_window_set_default_size(window, width, height);
+
     GdkGeometry geometry = {};
     geometry.min_width = width;
     geometry.min_height = height;
@@ -71,36 +110,50 @@ static void set_overlay_mode(WindowBridgeState* state,
     gtk_window_set_geometry_hints(
         window, nullptr, &geometry,
         static_cast<GdkWindowHints>(GDK_HINT_MIN_SIZE | GDK_HINT_MAX_SIZE));
-    gtk_window_set_resizable(window, FALSE);
     gtk_window_resize(window, width, height);
     gtk_window_set_keep_above(window, TRUE);
     gtk_window_stick(window);
 
     const GdkRectangle area = get_workarea(window);
-    constexpr gint kMargin = 24;
+    constexpr gint kMargin = 16;
+    const gint min_x = area.x + kMargin;
+    const gint max_x = std::max(min_x, area.x + area.width - width - kMargin);
+    const gint min_y = area.y + kMargin;
+    const gint max_y = std::max(min_y, area.y + area.height - height - kMargin);
+
+    gint target_x = max_x;
+    gint target_y = max_y;
     if (entering) {
-      const gint target_x = state->overlay_pos_saved
-                                ? state->overlay_x
-                                : (area.x + area.width - width - kMargin);
-      const gint target_y = state->overlay_pos_saved
-                                ? state->overlay_y
-                                : (area.y + area.height - height - kMargin);
-      gtk_window_move(window, target_x, target_y);
+      if (state->overlay_pos_saved && state->overlay_user_moved) {
+        target_x = std::clamp(state->overlay_x, min_x, max_x);
+        target_y = std::clamp(state->overlay_y, min_y, max_y);
+      }
     } else {
       gint cur_x = 0, cur_y = 0;
       gtk_window_get_position(window, &cur_x, &cur_y);
-      const gint max_y = area.y + area.height - height - kMargin;
-      if (cur_y > max_y) {
-        gtk_window_move(window, cur_x, std::max(area.y + kMargin, max_y));
-      }
+      const gint bottom = cur_y + state->overlay_h;
+      target_x = std::clamp(cur_x, min_x, max_x);
+      target_y = std::clamp(bottom - height, min_y, max_y);
     }
+    gtk_window_move(window, target_x, target_y);
+
+    state->overlay_w = width;
+    state->overlay_h = height;
+    state->overlay_target_x = target_x;
+    state->overlay_target_y = target_y;
+    state->resize_timer_id = g_timeout_add(60, retry_overlay_resize_cb, state);
   } else if (state->in_overlay) {
-    gtk_window_get_position(window, &state->overlay_x, &state->overlay_y);
-    state->overlay_pos_saved = true;
+    if (state->overlay_user_moved) {
+      gtk_window_get_position(window, &state->overlay_x, &state->overlay_y);
+      state->overlay_pos_saved = true;
+    }
     state->in_overlay = false;
 
     gtk_window_set_keep_above(window, FALSE);
     gtk_window_unstick(window);
+
+    gtk_widget_set_size_request(GTK_WIDGET(state->view), -1, -1);
+    gtk_widget_set_size_request(GTK_WIDGET(window), -1, -1);
 
     GdkGeometry geometry = {};
     geometry.min_width = kNormalMinWidth;
@@ -113,6 +166,7 @@ static void set_overlay_mode(WindowBridgeState* state,
         state->saved_valid ? state->saved_w : kDefaultNormalWidth;
     const gint target_h =
         state->saved_valid ? state->saved_h : kDefaultNormalHeight;
+    gtk_window_set_default_size(window, target_w, target_h);
     gtk_window_resize(window, target_w, target_h);
     if (state->saved_valid) {
       gtk_window_move(window, state->saved_x, state->saved_y);
@@ -129,7 +183,11 @@ static void set_overlay_mode(WindowBridgeState* state,
 // window follows the pointer until the button is released. Tracking the
 // pointer ourselves and calling gtk_window_move would fight the compositor
 // and does not work on Wayland at all.
-static void begin_drag(GtkWindow* window) {
+static void begin_drag(WindowBridgeState* state) {
+  if (state->in_overlay) {
+    state->overlay_user_moved = true;
+  }
+  GtkWindow* window = state->window;
   GdkDisplay* display = gtk_widget_get_display(GTK_WIDGET(window));
   GdkSeat* seat = gdk_display_get_default_seat(display);
   GdkDevice* pointer = gdk_seat_get_pointer(seat);
@@ -153,7 +211,7 @@ static void method_call_cb(FlMethodChannel* channel,
   g_autoptr(FlMethodResponse) response = nullptr;
 
   if (g_strcmp0(method, "startDrag") == 0) {
-    begin_drag(window);
+    begin_drag(state);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else if (g_strcmp0(method, "minimize") == 0) {
     gtk_window_iconify(window);
@@ -175,8 +233,8 @@ static void method_call_cb(FlMethodChannel* channel,
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(maximized));
   } else if (g_strcmp0(method, "setOverlayMode") == 0) {
     bool enabled = false;
-    gint width = 320;
-    gint height = 236;
+    gint width = 256;
+    gint height = 188;
     FlValue* args = fl_method_call_get_args(method_call);
     if (args != nullptr && fl_value_get_type(args) == FL_VALUE_TYPE_MAP) {
       FlValue* en_val = fl_value_lookup_string(args, "enabled");
@@ -217,7 +275,9 @@ void window_controls_register(FlView* view, GtkWindow* window) {
 
   WindowBridgeState* state = g_new0(WindowBridgeState, 1);
   state->window = window;
-  g_signal_connect_swapped(window, "destroy", G_CALLBACK(g_free), state);
+  state->view = view;
+  g_signal_connect_swapped(window, "destroy",
+                           G_CALLBACK(destroy_bridge_state), state);
 
   // The channel outlives this call and is owned by the engine; the window
   // outlives both. No ref is taken, deliberately — a ref here would keep the

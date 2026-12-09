@@ -25,6 +25,7 @@ BindingSet parseBindingsText(String text) {
   var smoothing = kDefaultSmoothing;
   var dpadDistanceX = kDefaultDpadDistanceX;
   var dpadDistanceY = kDefaultDpadDistanceY;
+  var dpadHoldMs = kDefaultDpadHoldMs;
   var dpad = const DpadConfig();
 
   final lines = text.split('\n');
@@ -44,6 +45,14 @@ BindingSet parseBindingsText(String text) {
         final value = double.tryParse(words[2]);
         if (value == null) {
           throw BindingsTextError('${words[2]} is not a number', lineNumber);
+        }
+        return value;
+      }
+
+      int parseInt() {
+        final value = int.tryParse(words[2]);
+        if (value == null) {
+          throw BindingsTextError('${words[2]} is not an integer', lineNumber);
         }
         return value;
       }
@@ -76,6 +85,8 @@ BindingSet parseBindingsText(String text) {
           final value = parseNumber();
           dpadDistanceX = value;
           dpadDistanceY = value;
+        case 'dpad_hold_ms':
+          dpadHoldMs = parseInt();
         case 'dpad_enabled':
           dpad = dpad.copyWith(enabled: parseBool());
         case 'dpad_up':
@@ -162,6 +173,7 @@ BindingSet parseBindingsText(String text) {
     smoothing: smoothing,
     dpadDistanceX: dpadDistanceX,
     dpadDistanceY: dpadDistanceY,
+    dpadHoldMs: dpadHoldMs,
     dpad: dpad,
   );
 }
@@ -174,6 +186,7 @@ String serializeBindingsText(BindingSet set) {
     ..writeln('set smoothing ${_number(set.smoothing)}')
     ..writeln('set dpad_distance_x ${_number(set.dpadDistanceX)}')
     ..writeln('set dpad_distance_y ${_number(set.dpadDistanceY)}')
+    ..writeln('set dpad_hold_ms ${set.dpadHoldMs}')
     ..writeln('set dpad_enabled ${set.dpad.enabled}')
     ..writeln('set dpad_up ${set.dpad.up.wire}')
     ..writeln('set dpad_down ${set.dpad.down.wire}')

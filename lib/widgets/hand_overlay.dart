@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../domain/bindings.dart';
 import '../domain/gesture.dart';
 import '../domain/observation.dart';
+import '../engine/engine.dart';
 import '../l10n/app_strings.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
+import 'dpad_overlay.dart';
 
 /// Where to draw a hand's centre.
 ///
@@ -156,6 +159,8 @@ class PreviewSurface extends StatelessWidget {
     required this.gestures,
     required this.caption,
     this.badge,
+    this.dpadState,
+    this.dpadConfig = const DpadConfig(),
   });
 
   final List<HandObservation> hands;
@@ -167,6 +172,8 @@ class PreviewSurface extends StatelessWidget {
   final String caption;
 
   final Widget? badge;
+  final DpadVisualState? dpadState;
+  final DpadConfig dpadConfig;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -183,6 +190,14 @@ class PreviewSurface extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 const _EmptyFrameHint(),
+                if (dpadState != null)
+                  CustomPaint(
+                    painter: DpadOverlayPainter(
+                      state: dpadState,
+                      config: dpadConfig,
+                      strings: AppStrings.of(context),
+                    ),
+                  ),
                 CustomPaint(
                   painter: HandOverlayPainter(
                     hands: hands,

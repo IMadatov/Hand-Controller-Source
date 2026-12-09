@@ -44,6 +44,8 @@ class AppStrings {
       _t('Expand window', 'Oynani kattalashtirish', 'Развернуть окно');
   String get overlayHelpTooltip =>
       _t('Command guide', 'Buyruqlar qo‘llanmasi', 'Справка по командам');
+  String get overlayDpadTooltip =>
+      _t('D-Pad visualizer', 'D-Pad ko‘rsatkichi', 'Визуализатор D-Pad');
   String get maximizeTooltip => _t('Maximise', 'Kattalashtirish', 'Развернуть');
   String get restoreTooltip => _t('Restore', 'Tiklash', 'Восстановить');
   String get closeTooltip => _t('Close', 'Yopish', 'Закрыть');
@@ -502,6 +504,25 @@ class AppStrings {
         'Yuqori yoki Pastki strelka tugmasini bosish uchun chap kaft markazdan vertikal qanchalik siljishi kerakligi.',
         'Насколько левая ладонь должна сместиться вверх или вниз от центра для нажатия стрелок «Вверх» или «Вниз».',
       );
+  String get dpadHoldDelayLabel => _t(
+        'Hold delay',
+        'Ushlab turish vaqti',
+        'Задержка удержания',
+      );
+  String get dpadHoldDelayHelp => _t(
+        'How long your left palm must hold outside the deadzone before triggering a direction key.',
+        'Yo‘nalish tugmasi bosilishi uchun chap kaft markazdan tashqarida qancha ushlab turilishi kerakligi.',
+        'Сколько нужно удерживать левую ладонь за пределами мёртвой зоны для нажатия клавиши.',
+      );
+  String get dpadDeadzoneLabel => _t('DEADZONE', 'MARKAZ', 'ЦЕНТР');
+  String dpadHoldCaption(int ms) => ms <= 0
+      ? _t('instant', 'darhol', 'сразу')
+      : _t('$ms ms hold', '$ms ms ushlash', '$ms мс удерж.');
+  String dpadTriggeredCaption(String glyph) => _t(
+        'Triggered $glyph',
+        'Bosildi $glyph',
+        'Нажато $glyph',
+      );
 
   String get scrollSectionTitle => _t('Scroll', 'Aylantirish', 'Прокрутка');
   String get scrollSpeedLabel =>
@@ -863,6 +884,11 @@ class AppStrings {
       };
   String get lastCommandLabel =>
       _t('LAST COMMAND', 'OXIRGI BUYRUQ', 'ПОСЛЕДНЯЯ КОМАНДА');
+  String overlayHoldKey(HcKey key) => _t(
+        'Hold ${key.glyph}',
+        '${key.glyph} ushlab turish',
+        'Удерж. ${key.glyph}',
+      );
   String get overlayRightPaused =>
       _t('Paused (Fist)', 'To‘xtatilgan (Musht)', 'Пауза (Кулак)');
   String get overlayLeftDpadReady =>

@@ -31,8 +31,8 @@ abstract final class WindowControls {
 
   static Future<void> setOverlayMode(
     bool enabled, {
-    int width = 320,
-    int height = 236,
+    int width = 256,
+    int height = 188,
   }) =>
       _invoke<void>('setOverlayMode', {
         'enabled': enabled,

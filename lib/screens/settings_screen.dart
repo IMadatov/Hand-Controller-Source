@@ -224,6 +224,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: (v) => bindings.setDpadDistanceY(v / 100.0),
             ),
           ),
+          _Field(
+            label: t.dpadHoldDelayLabel,
+            help: t.dpadHoldDelayHelp,
+            child: _Slider(
+              value: (draft?.dpadHoldMs ?? kDefaultDpadHoldMs).toDouble(),
+              min: 0,
+              max: 500,
+              divisions: 50,
+              decimals: 0,
+              suffix: ' ms',
+              onChanged: (v) => bindings.setDpadHoldMs(v.round()),
+            ),
+          ),
         ],
       ),
       _Section(
@@ -575,12 +588,16 @@ class _Slider extends StatelessWidget {
     required this.max,
     required this.onChanged,
     this.suffix = '',
+    this.decimals = 2,
+    this.divisions,
   });
 
   final double value;
   final double min;
   final double max;
   final String suffix;
+  final int decimals;
+  final int? divisions;
   final ValueChanged<double> onChanged;
 
   @override
@@ -591,14 +608,15 @@ class _Slider extends StatelessWidget {
               value: value.clamp(min, max),
               min: min,
               max: max,
+              divisions: divisions,
               onChanged: onChanged,
             ),
           ),
           const SizedBox(width: HcSpace.md),
           SizedBox(
-            width: 52,
+            width: 56,
             child: Text(
-              '${value.toStringAsFixed(2)}$suffix',
+              '${value.toStringAsFixed(decimals)}$suffix',
               textAlign: TextAlign.right,
               style: const TextStyle(
                 fontFamily: HcFont.mono,

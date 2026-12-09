@@ -182,6 +182,7 @@ class DartEngine implements HandControllerEngine {
         droppedFrames: tf.droppedFrames,
       ),
       timestampUs: tf.timestampUs,
+      dpadState: _mapper.latestDpadState,
     ));
   }
 

@@ -98,6 +98,66 @@ class EngineState {
       );
 }
 
+/// Live state of the Left-hand 4-way D-Pad for UI visualization.
+@immutable
+class DpadVisualState {
+  const DpadVisualState({
+    required this.anchor,
+    required this.palmCenter,
+    required this.nx,
+    required this.ny,
+    this.distanceX = kDefaultDpadDistanceX,
+    this.distanceY = kDefaultDpadDistanceY,
+    this.hoveredDir,
+    this.holdProgress = 0.0,
+    this.triggeredDir,
+    this.triggeredKey,
+    this.holdMs = kDefaultDpadHoldMs,
+  });
+
+  final NormPoint anchor;
+  final NormPoint palmCenter;
+  final double nx;
+  final double ny;
+  final double distanceX;
+  final double distanceY;
+  final DpadDirection? hoveredDir;
+  final double holdProgress;
+  final DpadDirection? triggeredDir;
+  final HcKey? triggeredKey;
+  final int holdMs;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DpadVisualState &&
+      other.anchor == anchor &&
+      other.palmCenter == palmCenter &&
+      other.nx == nx &&
+      other.ny == ny &&
+      other.distanceX == distanceX &&
+      other.distanceY == distanceY &&
+      other.hoveredDir == hoveredDir &&
+      other.holdProgress == holdProgress &&
+      other.triggeredDir == triggeredDir &&
+      other.triggeredKey == triggeredKey &&
+      other.holdMs == holdMs;
+
+  @override
+  int get hashCode => Object.hash(
+        anchor,
+        palmCenter,
+        nx,
+        ny,
+        distanceX,
+        distanceY,
+        hoveredDir,
+        holdProgress,
+        triggeredDir,
+        triggeredKey,
+        holdMs,
+      );
+}
+
 /// One stepped frame: what was seen, what it meant, and what it cost.
 ///
 /// A FRAME IS THE UNIT, not three independent streams. `Controller`'s
@@ -113,6 +173,7 @@ class EngineFrame {
     required this.commands,
     required this.metrics,
     required this.timestampUs,
+    this.dpadState,
   });
 
   /// Zero, one or two hands.
@@ -138,6 +199,9 @@ class EngineFrame {
 
   final EngineMetrics metrics;
   final int timestampUs;
+
+  /// Current Left-hand D-Pad anchor, displacement, and hold/trigger progress.
+  final DpadVisualState? dpadState;
 }
 
 /// A command the mapper produced, with the context needed to explain it.

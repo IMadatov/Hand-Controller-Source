@@ -119,6 +119,7 @@ const double kDefaultSensitivity = 2.0;
 const double kDefaultSmoothing = 0.5;
 const double kDefaultDpadDistanceX = 0.09;
 const double kDefaultDpadDistanceY = 0.09;
+const int kDefaultDpadHoldMs = 180;
 
 /// A problem that makes a configuration invalid.
 ///
@@ -205,6 +206,7 @@ class BindingSet {
     this.smoothing = kDefaultSmoothing,
     this.dpadDistanceX = kDefaultDpadDistanceX,
     this.dpadDistanceY = kDefaultDpadDistanceY,
+    this.dpadHoldMs = kDefaultDpadHoldMs,
     this.dpad = const DpadConfig(),
   });
 
@@ -223,6 +225,9 @@ class BindingSet {
 
   /// Normalized Left-palm vertical shift from center before holding Up/Down arrow.
   final double dpadDistanceY;
+
+  /// Hold delay in milliseconds outside the deadzone before triggering a D-Pad key.
+  final int dpadHoldMs;
 
   /// Left-hand 4-way D-Pad toggle and key mapping.
   final DpadConfig dpad;
@@ -291,6 +296,11 @@ class BindingSet {
     if (dpadDistanceY < 0.02 || dpadDistanceY > 0.4) {
       found.add(const BindingProblem(
         message: 'Left D-Pad Y distance must be between 0.02 and 0.40.',
+      ));
+    }
+    if (dpadHoldMs < 0 || dpadHoldMs > 1000) {
+      found.add(const BindingProblem(
+        message: 'Left D-Pad hold delay must be between 0 and 1000 ms.',
       ));
     }
 
@@ -364,6 +374,7 @@ class BindingSet {
     double? smoothing,
     double? dpadDistanceX,
     double? dpadDistanceY,
+    int? dpadHoldMs,
     DpadConfig? dpad,
   }) =>
       BindingSet(
@@ -372,6 +383,7 @@ class BindingSet {
         smoothing: smoothing ?? this.smoothing,
         dpadDistanceX: dpadDistanceX ?? this.dpadDistanceX,
         dpadDistanceY: dpadDistanceY ?? this.dpadDistanceY,
+        dpadHoldMs: dpadHoldMs ?? this.dpadHoldMs,
         dpad: dpad ?? this.dpad,
       );
 }
